@@ -37,7 +37,7 @@ export interface TabsTransferProps
     option: Option,
     states: ItemRenderStates,
     tab: Option
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   cellRender?: (
     column: {
       name: string;
@@ -47,7 +47,7 @@ export interface TabsTransferProps
     option: Option,
     colIndex: number,
     rowIndex: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   onTabChange: (key: number) => void;
   activeKey: number;
   onlyChildren?: boolean;

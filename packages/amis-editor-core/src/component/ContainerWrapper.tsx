@@ -1,6 +1,7 @@
 import {NodeWrapper, NodeWrapperProps} from './NodeWrapper';
 import React from 'react';
 import {observer} from 'mobx-react';
+import {untracked} from 'mobx';
 import {autobind} from '../util';
 import type {Schema} from 'amis';
 import find from 'lodash/find';
@@ -26,7 +27,7 @@ export class ContainerWrapper extends React.Component<ContainerWrapperProps> {
    */
   @autobind
   renderChild(region: string, node: Schema, props: any) {
-    const {render, $$editor, $$node, $schema} = this.props;
+    const {render, $$editor, $$node, $schema} = untracked(() => this.props);
 
     if (
       $$editor.regions?.find(item => item.key === region)?.hiddenOn?.($schema)

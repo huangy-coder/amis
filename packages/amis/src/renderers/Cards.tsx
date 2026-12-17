@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {
   Renderer,
   RendererProps,
@@ -243,7 +242,6 @@ export default class Cards extends React.Component<GridProps, object> {
     checkAll: true
   };
 
-  dragTip?: HTMLElement;
   sortable?: Sortable;
 
   body?: any;
@@ -261,7 +259,7 @@ export default class Cards extends React.Component<GridProps, object> {
     this.handleSave = this.handleSave.bind(this);
     this.handleSaveOrder = this.handleSaveOrder.bind(this);
     this.reset = this.reset.bind(this);
-    this.dragTipRef = this.dragTipRef.bind(this);
+    this.itemsRef = this.itemsRef.bind(this);
     this.bodyRef = this.bodyRef.bind(this);
     this.renderToolbar = this.renderToolbar.bind(this);
 
@@ -579,51 +577,45 @@ export default class Cards extends React.Component<GridProps, object> {
     return store.selectedItems.map(item => item.data);
   }
 
-  dragTipRef(ref: any) {
-    if (!this.dragTip && ref) {
-      this.initDragging();
-    } else if (this.dragTip && !ref) {
+  itemsRef(ref: HTMLDivElement | null) {
+    if (ref) {
+      this.initDragging(ref);
+    } else {
       this.destroyDragging();
     }
-
-    this.dragTip = ref;
   }
 
-  initDragging() {
+  initDragging(container: HTMLElement) {
     if (this.sortable) return;
 
     const store = this.props.store;
-    const dom = findDOMNode(this) as HTMLElement;
     const ns = this.props.classPrefix;
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}Cards-body`) as HTMLElement,
-      {
-        group: 'table',
-        animation: 150,
-        handle: `.${ns}Card-dragBtn`,
-        ghostClass: `is-dragging`,
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          store.exchange(e.oldIndex, e.newIndex);
+    this.sortable = new Sortable(container, {
+      group: 'table',
+      animation: 150,
+      handle: `.${ns}Card-dragBtn`,
+      ghostClass: `is-dragging`,
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        store.exchange(e.oldIndex, e.newIndex);
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -768,9 +760,7 @@ export default class Cards extends React.Component<GridProps, object> {
           {actions}
           {child}
           {store.dragging ? (
-            <div className={cx('Cards-dragTip')} ref={this.dragTipRef}>
-              {__('Card.dragTip')}
-            </div>
+            <div className={cx('Cards-dragTip')}>{__('Card.dragTip')}</div>
           ) : null}
         </div>
       ) : null;
@@ -898,7 +888,6 @@ export default class Cards extends React.Component<GridProps, object> {
           e.preventDefault();
           store.toggleDragging();
           store.dragging && store.clear();
-          store.dragging ? this.initDragging() : undefined;
         }}
       >
         {React.isValidElement(dragIcon) ? (
@@ -1114,6 +1103,7 @@ export default class Cards extends React.Component<GridProps, object> {
 
         {store.items.length ? (
           <div
+            ref={store.dragging ? this.itemsRef : undefined}
             className={cx('Cards-body Grid', itemsClassName, masonryClassName)}
             style={wrapStyles}
           >
@@ -1171,9 +1161,8 @@ export class CardsRenderer extends Cards {
   static contextType = ScopedContext;
   declare context: React.ContextType<typeof ScopedContext>;
 
-  constructor(props: GridProps, scoped: IScopedContext) {
-    super(props);
-
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

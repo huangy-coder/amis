@@ -104,7 +104,11 @@ export interface RendererEnv {
     schema: Schema,
     path: string,
     reRender: Function
-  ) => Promise<React.ElementType> | React.ElementType | JSX.Element | void;
+  ) =>
+    | Promise<React.ElementType>
+    | React.ElementType
+    | React.JSX.Element
+    | void;
   loadChartExtends?: () => void | Promise<void>;
   loadTinymcePlugin?: (tinymce: any) => void | Promise<void>;
   useMobileUI?: boolean;
@@ -187,7 +191,7 @@ export interface EnvProps {
 export function withRendererEnv<
   T extends React.ComponentType<React.ComponentProps<T> & EnvProps>
 >(ComposedComponent: T) {
-  type OuterProps = JSX.LibraryManagedAttributes<
+  type OuterProps = React.JSX.LibraryManagedAttributes<
     T,
     Omit<React.ComponentProps<T>, keyof EnvProps>
   > & {
@@ -215,7 +219,7 @@ export function withRendererEnv<
 
         return (
           <ComposedComponent
-            {...(this.props as JSX.LibraryManagedAttributes<
+            {...(this.props as React.JSX.LibraryManagedAttributes<
               T,
               React.ComponentProps<T>
             > as any)}

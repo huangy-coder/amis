@@ -2,6 +2,15 @@ import {waitFor} from '@testing-library/react';
 import {RenderOptions} from '../src';
 import '../src';
 
+// 等待真实加载状态和退出动画结束，避免把瞬时的 loading 状态写入快照。
+export function waitForLoadingToFinish(container: HTMLElement) {
+  return waitFor(() => {
+    expect(
+      container.querySelector('[data-testid="spinner"], .cxd-Crud.is-loading')
+    ).toBeNull();
+  });
+}
+
 // jest.useFakeTimers 会修改 global 的 setTimeout 所以需要把原始的记录下来。
 const timerFn = (global as any).originSetTimeout || setTimeout;
 export function wait(duration: number, fnOrUseWaitFor?: Function | boolean) {

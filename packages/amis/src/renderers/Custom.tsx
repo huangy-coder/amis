@@ -1,6 +1,7 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
+import {createPortal} from 'react-dom';
 import memoize from 'lodash/memoize';
+import noop from 'lodash/noop';
 import isString from 'lodash/isString';
 import {AMISSchemaBase, Renderer, RendererProps} from 'amis-core';
 import {BaseSchema} from '../Schema';
@@ -66,165 +67,151 @@ const getFunction = memoize(
   (...args) => JSON.stringify(args)
 );
 
-export class Custom extends React.Component<CustomProps, object> {
+interface CustomState {
+  template: {__html: string};
+}
+
+export class Custom extends React.Component<CustomProps, CustomState> {
   static defaultProps: Partial<CustomProps> = {
     inline: false
   };
 
-  dom: any;
-  onUpdate: Function = () => {};
-  onMount: Function = () => {};
-  onUnmount: Function = () => {};
+  dom = React.createRef<HTMLElement>();
+  onUpdate: Function = noop;
+  onMount: Function = noop;
+  onUnmount: Function = noop;
 
-  childElemArr: HTMLElement[] = []; // 用于记录子元素的Dom节点，以便销毁
+  private hasMounted = false;
+  private portals = new Map<HTMLElement, React.ReactPortal>();
+  private nextPortalId = 0;
+
+  // React 19.0–19.2 会在对象引用变化时重写 innerHTML，清掉 onMount 追加的节点。
+  static getDerivedStateFromProps({html}: CustomProps, state: CustomState) {
+    const content = html || '';
+    return content === state.template.__html
+      ? null
+      : {template: {__html: content}};
+  }
 
   constructor(props: CustomProps) {
     super(props);
-    this.dom = React.createRef();
+    this.state = {template: {__html: props.html || ''}};
     this.initOnMount(props);
     this.initOnUpdate(props);
     this.initOnUnmount(props);
     this.renderChild = this.renderChild.bind(this);
-    this.recordChildElem = this.recordChildElem.bind(this);
     this.unmountChildElem = this.unmountChildElem.bind(this);
   }
 
-  initOnMount(props: CustomProps) {
-    if (props.onMount) {
-      if (typeof props.onMount === 'string') {
-        this.onMount = getFunction(
-          'dom',
-          'value',
-          'onChange',
-          'props',
-          props.onMount
-        );
-      } else {
-        this.onMount = props.onMount;
-      }
-    }
+  initOnMount({onMount}: CustomProps) {
+    this.onMount =
+      typeof onMount === 'string'
+        ? getFunction('dom', 'value', 'onChange', 'props', onMount)
+        : onMount || noop;
   }
 
-  initOnUpdate(props: CustomProps) {
-    if (props.onUpdate) {
-      if (typeof props.onUpdate === 'string') {
-        this.onUpdate = getFunction(
-          'dom',
-          'data',
-          'prevData',
-          'props',
-          props.onUpdate
-        );
-      } else {
-        this.onUpdate = props.onUpdate;
-      }
-    }
+  initOnUpdate({onUpdate}: CustomProps) {
+    this.onUpdate =
+      typeof onUpdate === 'string'
+        ? getFunction('dom', 'data', 'prevData', 'props', onUpdate)
+        : onUpdate || noop;
   }
 
-  initOnUnmount(props: CustomProps) {
-    if (props.onUnmount) {
-      if (typeof props.onUnmount === 'string') {
-        this.onUnmount = getFunction('props', props.onUnmount);
-      } else {
-        this.onUnmount = props.onUnmount;
-      }
-    }
+  initOnUnmount({onUnmount}: CustomProps) {
+    this.onUnmount =
+      typeof onUnmount === 'string'
+        ? getFunction('props', onUnmount)
+        : onUnmount || noop;
   }
 
   componentDidUpdate(prevProps: CustomProps) {
-    if (!isEqual(this.props.onUpdate, prevProps.onUpdate)) {
+    const changed = this.props.onUpdate !== prevProps.onUpdate;
+    if (changed) {
       this.initOnUpdate(this.props);
     }
     if (
-      !isEqual(this.props.onUpdate, prevProps.onUpdate) ||
-      !isEqual(this.props.data, prevProps.data)
+      this.props.onUpdate &&
+      (changed || !isEqual(this.props.data, prevProps.data))
     ) {
-      this.onUpdate(this.dom, this.props.data, prevProps.data, this.props);
+      this.onUpdate(
+        this.dom.current,
+        this.props.data,
+        prevProps.data,
+        this.props
+      );
     }
-    if (!isEqual(this.props.onMount, prevProps.onMount)) {
+    if (this.props.onMount !== prevProps.onMount) {
       this.initOnMount(this.props);
     }
-    if (!isEqual(this.props.onUnmount, prevProps.onUnmount)) {
+    if (this.props.onUnmount !== prevProps.onUnmount) {
       this.initOnUnmount(this.props);
     }
   }
 
   componentDidMount() {
     const {value, onChange} = this.props;
-    this.onMount(this.dom.current, value, onChange, this.props);
+    const host = this.dom.current;
+    // StrictMode 复用同一 DOM，再次挂载前恢复模板，避免扩展追加重复控件。
+    if (this.hasMounted && this.props.onMount && host?.nodeType === 1) {
+      host.innerHTML = this.state.template.__html;
+    }
+    this.hasMounted = true;
+    this.onMount(host, value, onChange, this.props);
   }
 
   componentWillUnmount() {
     this.onUnmount(this.props);
-    // 自动销毁所有子节点
-    this.unmountChildElem();
+    this.portals.clear();
   }
 
-  // 记录子元素的dom节点
-  recordChildElem(insertElem: HTMLElement) {
-    if (insertElem && !this.childElemArr.some(item => item === insertElem)) {
-      this.childElemArr.push(insertElem);
-    }
-  }
-
-  // 销毁所有子元素的dom节点
   unmountChildElem() {
-    if (this.childElemArr && this.childElemArr.length > 0) {
-      this.childElemArr.forEach(childElemItem =>
-        ReactDOM.unmountComponentAtNode(childElemItem)
-      );
-    }
+    this.portals.clear();
+    this.forceUpdate();
   }
 
-  /**
-   * 渲染子元素
-   * 备注：现有custom组件通过props.render生成的子元素是react虚拟dom对象，需要使用ReactDOM.render渲染，不能直接插入到当前dom中。
-   **/
+  // 共用父级的 React 树，替换同一容器的内容并随父组件一同卸载。
   renderChild(
     schemaPosition: string,
     childSchema: any,
     insertElemDom: HTMLElement | string
   ) {
-    const {render} = this.props;
-    let childEleCont = null;
-    let curInsertElemDom: any = null;
-    if (isString(insertElemDom)) {
-      const _curInsertElem = document.getElementById(insertElemDom);
-      if (_curInsertElem) {
-        curInsertElemDom = _curInsertElem as HTMLElement;
-      }
-    } else {
-      curInsertElemDom = insertElemDom;
-    }
-    if (childSchema && curInsertElemDom) {
-      const childHTMLElem = render(schemaPosition, childSchema);
-      childEleCont = ReactDOM.render(childHTMLElem, curInsertElemDom, () => {
-        this.recordChildElem(curInsertElemDom);
-      });
-    }
-    return childEleCont;
+    const target = isString(insertElemDom)
+      ? document.getElementById(insertElemDom)
+      : insertElemDom;
+    if (!childSchema || !target) return null;
+    const key = this.portals.get(target)?.key ?? String(this.nextPortalId++);
+    const child = createPortal(
+      this.props.render(schemaPosition, childSchema),
+      target,
+      key
+    );
+    this.portals.set(target, child);
+    this.forceUpdate();
+    return child;
   }
 
   render() {
     const {
       className,
       style,
-      html,
       id,
       wrapperComponent,
       inline,
       translate: __,
       classnames: cx
     } = this.props;
-    const Component = wrapperComponent || inline ? 'span' : 'div';
+    const Component = wrapperComponent || (inline ? 'span' : 'div');
     return (
-      <Component
-        ref={this.dom}
-        className={cx(className)}
-        style={style}
-        id={id}
-        dangerouslySetInnerHTML={{__html: html ? html : ''}}
-      ></Component>
+      <>
+        <Component
+          ref={this.dom}
+          className={cx(className)}
+          style={style}
+          id={id}
+          dangerouslySetInnerHTML={this.state.template}
+        />
+        {Array.from(this.portals.values())}
+      </>
     );
   }
 }

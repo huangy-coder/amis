@@ -138,7 +138,7 @@ export default observer(function ({
     },
     []
   );
-  const wResizerDom = React.useRef<HTMLElement>();
+  const wResizerDom = React.useRef<HTMLElement | undefined>(undefined);
   const wResizerRef = React.useCallback((ref: HTMLElement) => {
     if (ref) {
       ref.addEventListener('mousedown', handleWResizerMouseDown);
@@ -152,7 +152,7 @@ export default observer(function ({
     wResizerDom.current = ref;
   }, []);
 
-  const hResizerDom = React.useRef<HTMLElement>();
+  const hResizerDom = React.useRef<HTMLElement | undefined>(undefined);
   const hResizerRef = React.useCallback((ref: HTMLElement) => {
     if (ref) {
       ref.addEventListener('mousedown', handleHResizerMouseDown);
@@ -166,7 +166,7 @@ export default observer(function ({
     hResizerDom.current = ref;
   }, []);
 
-  const resizerDom = React.useRef<HTMLElement>();
+  const resizerDom = React.useRef<HTMLElement | undefined>(undefined);
   const resizerRef = React.useCallback((ref: HTMLElement) => {
     if (ref) {
       ref.addEventListener('mousedown', handleResizerMouseDown);
@@ -196,7 +196,7 @@ export default observer(function ({
     manager.startDrag(id, e);
   }, []);
 
-  const mainRef = React.createRef<HTMLDivElement>();
+  const mainRef = React.useRef<HTMLDivElement>(null);
   const toolbars = store.sortedToolbars;
   const secondaryToolbars = store.sortedSecondaryToolbars;
   const specialToolbars = store.sortedSpecialToolbars;
@@ -215,17 +215,12 @@ export default observer(function ({
     'aePreviewHighlightBox'
   )!.offsetWidth;
 
-  if (!isAlive(node)) {
-    return <div />;
-  }
-
-  // 判断是否在最右侧（考虑组件头部工具栏被遮挡的问题）
-  const isRightElem = aePreviewOffsetWidth - node.x < 176; // 跳过icode代码检查
+  const draggable = isAlive(node) && node.draggable;
   const isSelected =
     (isActive && !store.activeElement) || ~store.selections.indexOf(id);
 
   React.useLayoutEffect(() => {
-    if (!node.draggable || !isSelected || !isAlive(node)) {
+    if (!draggable || !isSelected || !isAlive(node)) {
       return;
     }
     const dom = node.getTarget() as HTMLElement;
@@ -240,7 +235,15 @@ export default observer(function ({
         item.removeEventListener('dragstart', handleDragStart as any);
       });
     };
-  }, [node.draggable, isSelected]);
+  }, [node, draggable, isSelected, handleDragStart]);
+
+  // 切换预览时旧节点可能先被销毁，仍须按原顺序执行所有 Hook 并清理事件。
+  if (!isAlive(node)) {
+    return null;
+  }
+
+  // 判断是否在最右侧（考虑组件头部工具栏被遮挡的问题）
+  const isRightElem = aePreviewOffsetWidth - node.x < 176; // 跳过icode代码检查
 
   /* bca-disable */
   return (

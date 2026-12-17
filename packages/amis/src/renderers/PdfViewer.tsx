@@ -300,11 +300,10 @@ export default class PdfViewer extends React.Component<
 export class PdfViewerRenderer extends PdfViewer {
   static contextType = ScopedContext;
 
-  constructor(props: PdfViewerProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

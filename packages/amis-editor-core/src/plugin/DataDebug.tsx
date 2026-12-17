@@ -3,7 +3,7 @@ import {BaseEventContext, BasePlugin, BasicToolbarItem} from '../plugin';
 import React from 'react';
 import {importLazyComponent} from 'amis-core';
 export const JsonView = React.lazy(() =>
-  import('react-json-view').then(importLazyComponent)
+  import('@microlink/react-json-view').then(importLazyComponent)
 );
 
 /**

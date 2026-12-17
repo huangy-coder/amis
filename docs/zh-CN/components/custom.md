@@ -16,12 +16,12 @@ order: 26
 
 ### onMount
 
-这是节点在初始化的时候执行的函数，它接收三个参数：
+组件挂载后会调用 `onMount(dom, value, onChange, props)`。
 
-- dom，组件加载之后的 dom 节点
-- data，组件初始值，需要设置 name
-- onChange，修改这个组件对应 name 的值
-- props，后面会单独介绍
+- `dom` 是组件的挂载节点。
+- `value` 是组件的初始值，需要配置 `name`。
+- `onChange` 用于修改表单项的值。
+- `props` 是当前组件的属性。
 
 比如在这样的 form 组件中：
 
@@ -57,7 +57,7 @@ order: 26
 
 ### onUpdate
 
-onUpdate 是在数据变更的时候调用，注意这个数据变更会包含表单内的所有其他组件。
+数据域变化或替换更新回调时，会调用 `onUpdate(dom, data, prevData, props)`。第一个参数是挂载节点，可直接查询和修改其中的内容。模板不变时，普通数据更新会保留 `onMount` 添加的节点。修改 `html` 会替换模板内容。
 
 ```javascript
 {
@@ -89,15 +89,15 @@ onUpdate 是在数据变更的时候调用，注意这个数据变更会包含�
 }
 ```
 
-这个例子中，无论是邮箱还是用户名修改，都会触发 onUpdata 函数，其中 `data` 是当前值，`prevData` 是之前的值：
+在这个例子中，修改邮箱或用户名都会触发 `onUpdate`。`data` 和 `prevData` 分别是当前和上一次的数据域。
 
 1. 如果修改 email，则 data 将会是 `{email: 'xxx'}`，prevData 是 `{}`
-2. 如果再次修改 email，则 data 将会是 `{email: 'xxx1'}`，prevData 是 `{email: 'xxx '}`
+2. 如果再次修改 email，则 data 将会是 `{email: 'xxx1'}`，prevData 是 `{email: 'xxx'}`
 3. 如果修改 username，则 data 将会是 `{email: 'xxx1', username: 'yyy'}`，prevData 是 `{email: 'xxx1'}`
 
 ### onUnmount
 
-onUnmount 是在组件销毁的时候执行，可以在这里做资源清理，这个函数只有一个 props 参数。
+组件卸载时会调用 `onUnmount(props)`。React 开发环境的严格模式可能连续执行挂载、卸载和再次挂载。请在这里清理挂载时创建的定时器、全局监听器和第三方组件实例，确保再次挂载时只有一份订阅。
 
 ### Vue.js
 

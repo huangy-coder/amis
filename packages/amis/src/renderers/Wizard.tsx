@@ -1314,11 +1314,10 @@ function isJumpable(step: any, index: number, currentStep: number, data: any) {
 export class WizardRenderer extends Wizard {
   static contextType = ScopedContext;
 
-  constructor(props: WizardProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

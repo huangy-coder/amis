@@ -61,7 +61,7 @@ export interface AMISCollapseGroupSchema extends AMISSchemaBase {
 export interface CollapseGroupProps
   extends RendererProps,
     Omit<AMISCollapseGroupSchema, 'type' | 'className'> {
-  children?: JSX.Element | ((props?: any) => JSX.Element);
+  children?: React.JSX.Element | ((props?: any) => React.JSX.Element);
 }
 
 export type CollapseGroupRenderEvent = 'collapseChange';

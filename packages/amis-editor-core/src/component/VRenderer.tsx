@@ -3,7 +3,7 @@
  */
 import {isAlive} from 'mobx-state-tree';
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef, releaseStore, retainStore} from 'amis-core';
 import {RendererInfo} from '../plugin';
 import {EditorNodeContext, EditorNodeType} from '../store/node';
 
@@ -15,10 +15,12 @@ export interface VRendererProps extends RendererInfo {
 }
 
 export class VRenderer extends React.Component<VRendererProps> {
+  private host = new DomRef();
+
   static contextType = EditorNodeContext;
   editorNode: EditorNodeType;
 
-  UNSAFE_componentWillMount() {
+  private initNode() {
     const {data, path, widthMutable, ...info} = this.props;
     const parent: EditorNodeType = this.context as any;
     this.editorNode = parent.addChild({
@@ -35,6 +37,11 @@ export class VRenderer extends React.Component<VRendererProps> {
   }
 
   componentDidMount() {
+    if (!this.editorNode) {
+      this.initNode();
+      this.forceUpdate();
+    }
+    retainStore(this.editorNode);
     this.markDom(this.editorNode.id);
   }
 
@@ -43,17 +50,18 @@ export class VRenderer extends React.Component<VRendererProps> {
   }
 
   componentWillUnmount() {
-    if (this.editorNode && isAlive(this.editorNode)) {
-      const parent: EditorNodeType = this.context as any;
-      parent.removeChild(this.editorNode);
-    }
+    const node = this.editorNode;
+    const parent: EditorNodeType = this.context as any;
+    releaseStore(node, () => {
+      if (isAlive(node) && isAlive(parent)) parent.removeChild(node);
+    });
   }
 
   /**
    * 弄点标记
    */
   markDom(id: string) {
-    const root = findDOMNode(this) as HTMLElement;
+    const root = this.host.current!;
 
     if (!root) {
       return;
@@ -69,7 +77,8 @@ export class VRenderer extends React.Component<VRendererProps> {
   }
 
   render() {
-    return (
+    if (!this.editorNode) return null;
+    return this.host.wrap(
       <EditorNodeContext.Provider value={this.editorNode}>
         {this.props.children}
       </EditorNodeContext.Provider>

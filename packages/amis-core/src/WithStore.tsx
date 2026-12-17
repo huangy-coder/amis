@@ -1,14 +1,14 @@
 import hoistNonReactStatic from 'hoist-non-react-statics';
-import {reaction} from 'mobx';
 import {observer} from 'mobx-react';
+import {untracked} from 'mobx';
+import {releaseStore, retainStore} from './store/lifecycle';
+import {removeStore} from './store/manager';
 import {isAlive} from 'mobx-state-tree';
 import React from 'react';
 import {RendererProps} from './factory';
-import {IIRendererStore, IRendererStore} from './store';
+import {IIRendererStore} from './store';
 import {RendererData, SchemaNode} from './types';
-import getExprProperties, {
-  hasExprPropertiesChanged
-} from './utils/filter-schema';
+import getExprProperties from './utils/filter-schema';
 import {
   createObject,
   extendObject,
@@ -63,31 +63,25 @@ export function HocStoreFactory(renderer: {
       })`;
       static ComposedComponent = Component;
       static contextType = RootStoreContext;
-      store: IIRendererStore;
+      store!: IIRendererStore;
       context!: React.ContextType<typeof RootStoreContext>;
       ref: any;
-      state: any;
-      unReaction: any;
 
-      constructor(
-        props: Props,
-        context: React.ContextType<typeof RootStoreContext>
-      ) {
+      constructor(props: Props) {
         super(props);
 
-        const rootStore = context;
         this.renderChild = this.renderChild.bind(this);
         this.refFn = this.refFn.bind(this);
+      }
 
-        const store = rootStore.addStore({
+      private initStore(props: Props) {
+        const store = this.context.addStore({
           id: guid(),
           path: this.props.$path,
           storeType: renderer.storeType,
           parentId: this.props.store ? this.props.store.id : ''
         }) as IIRendererStore;
         store.setTopStore(props.topStore);
-
-        props.storeRef?.(store);
 
         this.store = store;
 
@@ -159,26 +153,6 @@ export function HocStoreFactory(renderer: {
             ...this.formatData(this.props.data)
           });
         }
-
-        this.state = {};
-        const {detectField, ...rest} = props;
-        let exprProps: any = {};
-
-        if (!detectField || detectField === 'data') {
-          exprProps = getExprProperties(rest, store.data);
-
-          this.state = {
-            ...exprProps
-          };
-
-          this.unReaction = reaction(
-            () => JSON.stringify(getExprProperties(this.props, store.data)),
-            () =>
-              this.setState({
-                ...getExprProperties(this.props, store.data)
-              })
-          );
-        }
       }
 
       getWrappedInstance() {
@@ -202,23 +176,6 @@ export function HocStoreFactory(renderer: {
       componentDidUpdate(prevProps: Props) {
         const props = this.props;
         const store = this.store;
-
-        // dialog 场景下 schema 是显示的时候更新的，
-        // 所以 schema 里面有表达式属性其实是监听不到变化的
-        // 所以这里需要根据新属性重新 reaction 一下
-        if (
-          (!props.detectField || props.detectField === 'data') &&
-          hasExprPropertiesChanged(this.props, prevProps)
-        ) {
-          const state = getExprProperties(this.props, store.data);
-          isObjectShallowModified(state, this.state) && this.setState(state);
-          // 需要重新监听
-          this.unReaction?.();
-          this.unReaction = reaction(
-            () => getExprProperties(this.props, store.data),
-            (exprProps: any) => this.setState(exprProps)
-          );
-        }
 
         const shouldSync = renderer.shouldSyncSuperStore?.(
           store,
@@ -394,19 +351,20 @@ export function HocStoreFactory(renderer: {
         }
       }
 
+      componentDidMount() {
+        retainStore(this.store);
+        this.props.storeRef?.(this.store);
+      }
+
       componentWillUnmount() {
-        const rootStore = this.context as IRendererStore;
         const store = this.store;
-
-        this.unReaction?.();
-        if (isAlive(store)) {
-          store.setTopStore(null);
-          rootStore.removeStore(store);
-        }
-
-        // @ts-ignore
-        delete this.store;
         this.props.storeRef?.(null);
+        releaseStore(store, () => {
+          if (isAlive(store)) {
+            store.setTopStore(null);
+            removeStore(store);
+          }
+        });
       }
 
       renderChild(
@@ -417,7 +375,8 @@ export function HocStoreFactory(renderer: {
           [propName: string]: any;
         } = {}
       ) {
-        let {render} = this.props;
+        // 此回调由子组件的 observer 调用。仅隔离父组件 props，保留对 store 的跟踪。
+        const render = untracked(() => this.props.render);
 
         return render(region, node, {
           data: this.store.data,
@@ -429,9 +388,16 @@ export function HocStoreFactory(renderer: {
       }
 
       render() {
+        if (!this.store) untracked(() => this.initStore(this.props));
         const {detectField, storeRef, ...rest} = this.props;
+        // observer 已跟踪 store.data，在本次渲染直接派生属性，避免 reaction
+        // 再次求值、序列化以及 setState 合并时保留已经删除的规则。
+        const exprProps =
+          !detectField || detectField === 'data'
+            ? getExprProperties(this.props, this.store.data)
+            : {};
 
-        if (this.state.hidden || this.state.visible === false) {
+        if (exprProps.hidden || exprProps.visible === false) {
           return null;
         }
 
@@ -446,7 +412,7 @@ export function HocStoreFactory(renderer: {
             {
               ...(rest as any) /* todo */
             }
-            {...this.state}
+            {...exprProps}
             {...refConfig}
             data={this.store.data}
             dataUpdatedAt={this.store.updatedAt}

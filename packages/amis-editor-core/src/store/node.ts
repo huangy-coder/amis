@@ -3,6 +3,8 @@
  * Outline 就是靠这个生成的。
  */
 import {
+  detach,
+  destroy,
   getParent,
   getRoot,
   IAnyModelType,
@@ -685,7 +687,16 @@ export const EditorNode = types
           return;
         }
 
-        self.children.splice(idx, 1);
+        // React 19 开发模式会在提交阶段读取上一帧的 props。立即移出树，
+        // 等提交完成后再销毁，保留 MST 对其他失效引用的检查。
+        if (process.env.NODE_ENV === 'production') {
+          self.children.splice(idx, 1);
+        } else {
+          detach(node);
+          queueMicrotask(() => {
+            if (isAlive(node)) destroy(node);
+          });
+        }
       },
 
       toggleFold(e: React.MouseEvent<HTMLAnchorElement>) {

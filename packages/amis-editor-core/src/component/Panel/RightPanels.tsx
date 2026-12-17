@@ -6,7 +6,6 @@ import {EditorManager} from '../../manager';
 import {EditorStoreType} from '../../store/editor';
 import {Icon} from '../../icons/index';
 import {autobind, isHasPluginIcon} from '../../util';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {PanelItem} from '../../plugin';
 import {WidthDraggableBtn} from '../base/WidthDraggableBtn';
 
@@ -58,9 +57,11 @@ export class RightPanels extends React.Component<
     });
   }
 
+  private panelRef = React.createRef<HTMLDivElement>();
+
   @autobind
   getPopOverContainer() {
-    return findDOMNode(this) as HTMLElement;
+    return this.panelRef.current!;
   }
 
   @autobind
@@ -112,6 +113,7 @@ export class RightPanels extends React.Component<
 
     return panels.length > 0 ? (
       <div
+        ref={this.panelRef}
         className={cx(
           'editor-right-panel width-draggable',
           'AMISCSSWrapper',

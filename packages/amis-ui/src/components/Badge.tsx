@@ -92,7 +92,7 @@ export class Badge extends React.Component<BadgeProps, object> {
     }
   }
 
-  render() {
+  render(): React.ReactNode {
     const badge = this.props.badge;
     if (!badge) {
       return this.props.children;

@@ -112,14 +112,11 @@ export class Avatar extends React.Component<AvatarCmptProps, AvatarState> {
     hasImg: true
   };
 
-  avatarChildrenRef: React.RefObject<HTMLElement>;
-  avatarRef: React.RefObject<HTMLElement>;
+  avatarChildrenRef = React.createRef<HTMLElement>();
+  avatarRef = React.createRef<HTMLElement>();
 
   constructor(props: AvatarCmptProps) {
     super(props);
-
-    this.avatarChildrenRef = React.createRef();
-    this.avatarRef = React.createRef();
 
     this.handleImageLoadError = this.handleImageLoadError.bind(this);
   }

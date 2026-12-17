@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {matchSorter} from 'match-sorter';
 import isEqual from 'lodash/isEqual';
 import isString from 'lodash/isString';
@@ -522,7 +521,7 @@ export class Navigation extends React.Component<
       this.dropInfo = null;
       return;
     }
-    const ul = (findDOMNode(this) as HTMLElement).firstChild as HTMLElement;
+    const ul = this.menuParentRef.current?.firstChild as HTMLElement;
     if (position === 'self') {
       const dropIndicator = {
         top: rect.top - ul.getBoundingClientRect().top,
@@ -846,7 +845,7 @@ export class Navigation extends React.Component<
     );
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const {
       className,
       style,
@@ -1569,10 +1568,8 @@ export class NavigationRenderer extends React.Component<RendererProps> {
     this.navRef = ref;
   }
 
-  constructor(props: RendererProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

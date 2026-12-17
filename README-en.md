@@ -29,17 +29,20 @@
 
 A low-code front-end framework that allows you to generate various backend pages using JSON configuration, greatly reducing development costs, and even eliminating the need for front-end expertise.
 
+The workspace defaults to React 19.3.1. The component libraries also support React 18.3.1. See the [migration notes and performance comparison](scripts/benchmark/react19.md) before upgrading custom renderers.
+
 ## Development Guide
 
 The following is for those who want to contribute to the development of amis. For usage, refer to the documentation above.
 
 > If GitHub downloads are slow, you can use the mirror on [gitee](https://gitee.com/baidu/amis).
 
-Node.js versions 12/14/16 are recommended. Use npm 7+ because the workspaces feature is required.
+CI uses the Node.js 20 version in [.nvmrc](.nvmrc) and its bundled npm 10. The workspaces and the standalone office-viewer have separate lockfiles.
 
 ```bash
-# Install project dependencies. There may be errors with Node.js 12, but they don't affect normal use.
-npm i --legacy-peer-deps
+# Install dependencies
+npm ci
+npm ci --prefix packages/office-viewer
 
 # Start the project. Once compilation is complete, access it at http://127.0.0.1:8888/examples/pages/simple.
 npm start
@@ -49,17 +52,15 @@ If you're developing the editor, access it at `http://127.0.0.1:8888/packages/am
 
 ### Testing
 
-> Note: After modifying code locally, you must run npm run build to complete compilation before executing test cases (`npm test --workspaces`), as Jest doesn't support TypeScript directly.
+Tests use workspace build artifacts. Build after installation and after changing shared packages. See [browser benchmarks](scripts/benchmark/README.md) to compare performance.
 
 ```bash
-# Install dependencies
-npm i --legacy-peer-deps
-
 # Build the project
 npm run build
 
 # Run all test cases
 npm test --workspaces
+npm test --prefix packages/office-viewer
 
 # Run a specific test case
 # <spec-name> is the name of the test case, e.g., inputImage

@@ -787,10 +787,12 @@ export default class Page extends React.Component<PageProps> {
       })
     );
 
-    value?.ok && // 接口正常返回才继续轮训
+    // 自动批处理可能尚未将刚收到的数据同步到组件 props。
+    value?.ok && // 接口正常返回才继续轮询
       interval &&
       this.mounted &&
-      (!stopAutoRefreshWhen || !evalExpression(stopAutoRefreshWhen, data)) &&
+      (!stopAutoRefreshWhen ||
+        !evalExpression(stopAutoRefreshWhen, store.data)) &&
       (this.timer = setTimeout(
         silentPolling ? this.silentReload : this.reload,
         Math.max(interval, 1000)
@@ -1197,11 +1199,10 @@ export default class Page extends React.Component<PageProps> {
 export class PageRendererBase extends Page {
   static contextType = ScopedContext;
 
-  constructor(props: PageProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

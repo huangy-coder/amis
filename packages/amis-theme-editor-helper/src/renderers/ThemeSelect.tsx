@@ -5,7 +5,6 @@
 
 import React, {useEffect, useRef, useState} from 'react';
 import {Icon, Overlay, PopOver, TooltipWrapper} from 'amis-ui';
-import cloneDeep from 'lodash/cloneDeep';
 import debounce from 'lodash/debounce';
 import {FormItem, resolveVariableAndFilter, highlight} from 'amis-core';
 import type {FormControlProps} from 'amis-core';
@@ -29,13 +28,13 @@ interface ThemeSelectProps {
   state?: string;
   itemName?: string;
   menuTpl?: string;
-  menuLabelRender?: (option: Option) => JSX.Element;
+  menuLabelRender?: (option: Option) => React.JSX.Element;
   placeholder?: string;
   editorValueToken?: string | {[key: string]: string};
 }
 
 interface ThemeSelectContentProps extends ThemeSelectProps {
-  target: any;
+  target: React.RefObject<HTMLDivElement | null>;
   value: string;
   extraUnit: Array<string>;
 }
@@ -60,19 +59,15 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
   // 期望value是string类型
   const value = props.value + '';
   const input = useRef<HTMLInputElement>(null);
-  const [currentItem, setCurrentItem] = useState<Option | undefined>(undefined);
-  const [options, setOptions] = useState<Option[] | undefined>(originalOptions);
+  const currentItem = originalOptions?.find(item => item.value === value);
+  const [filter, setFilter] = useState(value);
   const [showOptions, setShowOptions] = useState(false);
 
   const editorDefaultValue = getDefaultValue(editorValueToken, data);
 
   useEffect(() => {
-    const res = originalOptions?.find(item => item.value === value);
-    setCurrentItem(res);
-    if (!res) {
-      formatOptions(value);
-      input.current && (input.current.value = value);
-    }
+    setFilter(value);
+    if (input.current) input.current.value = value;
   }, [value]);
 
   function getRealValue(value?: string) {
@@ -91,18 +86,11 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
   }
 
   function formatOptions(value: string) {
-    const tempList = cloneDeep(originalOptions) || [];
-    const items = tempList.filter(item => item.realValue?.includes(value));
-    const list = [];
-    if (!value || Number.isNaN(parseFloat(value))) {
-      list.push(...tempList);
-      setOptions(list);
-      return;
-    } else if (items.length > 0) {
-      list.push(...items);
-    }
     const number = parseFloat(value);
-    let unit = cloneDeep(extraUnit);
+    if (Number.isNaN(number)) return originalOptions;
+    const list: Option[] =
+      originalOptions?.filter(item => item.realValue?.includes(value)) || [];
+    let unit = extraUnit;
 
     if (!/^\d*$/.test(value)) {
       unit = unit.filter(item => (number + item).includes(value));
@@ -128,12 +116,7 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
         realValue: number / remFactor + 'rem'
       });
     }
-    setOptions(
-      list.map(item => ({
-        ...item,
-        html: highlight(item.label, value)
-      }))
-    );
+    return list.map(item => ({...item, html: highlight(item.label, value)}));
   }
 
   function valueOnChange(value: string) {
@@ -148,7 +131,7 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
 
   function onInputChange(res: any) {
     const value = res.currentTarget.value;
-    formatOptions(value);
+    setFilter(value);
     valueOnChange(value);
   }
 
@@ -164,6 +147,9 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
     }
   }
 
+  // 关闭的菜单不需要生成高亮选项、创建选项节点或读取布局。
+  const options =
+    showOptions && !currentItem ? formatOptions(filter) : originalOptions;
   const tooltipLabel = currentItem?.label || '分别配置';
 
   return (
@@ -219,38 +205,40 @@ function ThemeSelectContent(props: ThemeSelectContentProps) {
           />
         </div>
       )}
-      <Overlay
-        container={document.body as any}
-        target={target}
-        show={showOptions && !!options?.length}
-        rootClose
-      >
-        <PopOver overlay onHide={() => setShowOptions(false)}>
-          <div
-            className="ThemeSelectContent-input-select"
-            style={{
-              minWidth: target?.clientWidth + 'px'
-            }}
-          >
-            {options?.map(item => {
-              return (
-                <div
-                  key={item.label}
-                  onClick={() => onSelectValue(item)}
-                  className={cx(
-                    currentItem?.value === item.value &&
-                      'ThemeSelectContent-input-select-item--active'
-                  )}
-                >
-                  {menuLabelRender
-                    ? menuLabelRender(item)
-                    : item.html || item.label}
-                </div>
-              );
-            })}
-          </div>
-        </PopOver>
-      </Overlay>
+      {showOptions && !!options?.length && (
+        <Overlay
+          container={document.body as any}
+          target={target.current}
+          show
+          rootClose
+        >
+          <PopOver overlay onHide={() => setShowOptions(false)}>
+            <div
+              className="ThemeSelectContent-input-select"
+              style={{
+                minWidth: target.current?.clientWidth
+              }}
+            >
+              {options?.map(item => {
+                return (
+                  <div
+                    key={item.label}
+                    onClick={() => onSelectValue(item)}
+                    className={cx(
+                      currentItem?.value === item.value &&
+                        'ThemeSelectContent-input-select-item--active'
+                    )}
+                  >
+                    {menuLabelRender
+                      ? menuLabelRender(item)
+                      : item.html || item.label}
+                  </div>
+                );
+              })}
+            </div>
+          </PopOver>
+        </Overlay>
+      )}
     </>
   );
 }
@@ -264,20 +252,10 @@ function ThemeSelect(props: ThemeSelectProps) {
     disabled
   } = props;
   const themeSelect = useRef<HTMLDivElement>(null);
-  const [options, setOptions] = React.useState<Option[]>(getOptions());
-  function getOptions() {
-    const list = cloneDeep(
-      typeof originOptions === 'string'
-        ? resolveVariableAndFilter(originOptions, data, '| raw')
-        : !originOptions
-        ? data?.sizesOptions || []
-        : originOptions || []
-    );
-    return list;
-  }
-  useEffect(() => {
-    setOptions(getOptions());
-  }, [originOptions]);
+  const options =
+    typeof originOptions === 'string'
+      ? resolveVariableAndFilter(originOptions, data, '| raw')
+      : originOptions || data?.sizesOptions || [];
 
   return (
     <div ref={themeSelect}>
@@ -286,7 +264,7 @@ function ThemeSelect(props: ThemeSelectProps) {
         value={originValue || ''}
         options={options}
         extraUnit={extraUnit}
-        target={themeSelect.current}
+        target={themeSelect}
         disabled={disabled}
       />
     </div>

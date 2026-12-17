@@ -3,15 +3,15 @@
  * @author fex
  */
 
-import React, {version} from 'react';
-import {render} from 'react-dom';
+import React from 'react';
+import {flushSync} from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import Modal from './Modal';
 import Button from './Button';
 import {ClassNamesFn, themeable, ThemeProps} from 'amis-core';
 import {LocaleProps, localeable} from 'amis-core';
 import Html from './Html';
 import type {PlainObject} from 'amis-core';
-// import {createRoot} from 'react-dom/client';
 export interface AlertProps extends ThemeProps, LocaleProps {
   container?: any;
   confirmText?: string;
@@ -56,20 +56,16 @@ export interface AlertState {
 export class Alert extends React.Component<AlertProps, AlertState> {
   static instance: any = null;
   static async getInstance() {
+    // 先退出当前提交阶段，再检查是否已有并发调用完成挂载。
+    await Promise.resolve();
     if (!Alert.instance || Alert.instance.unmount) {
       console.warn('Alert 组件应该没有被渲染，所以隐性的渲染到 body 了');
       const container = document.body;
       const div = document.createElement('div');
       container.appendChild(div);
 
-      // if (parseInt(version.split('.')[0], 10) >= 18) {
-      //   const root = createRoot(div);
-      //   await new Promise<void>(resolve =>
-      //     root.render(<FinnalAlert ref={() => resolve()} />)
-      //   );
-      // } else {
-      render(<FinnalAlert />, div);
-      // }
+      const root = createRoot(div);
+      flushSync(() => root.render(<FinnalAlert />));
     }
 
     return Alert.instance;
@@ -349,7 +345,7 @@ export type renderSchemaFn = (
   callback?: (values: PlainObject) => void,
   scopeRef?: (value: any) => void,
   theme?: string
-) => JSX.Element;
+) => React.JSX.Element;
 let renderSchemaFn: renderSchemaFn;
 export function setRenderSchemaFn(fn: renderSchemaFn) {
   renderSchemaFn = fn;

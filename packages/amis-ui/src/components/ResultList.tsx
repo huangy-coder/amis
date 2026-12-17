@@ -3,7 +3,6 @@
  */
 import React from 'react';
 import Sortable from 'sortablejs';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cloneDeep from 'lodash/cloneDeep';
 import cx from 'classnames';
 
@@ -26,7 +25,7 @@ export interface ResultListProps extends ThemeProps, LocaleProps {
   title?: string;
   searchPlaceholder?: string;
   placeholder: string;
-  itemRender: (option: Option, states: ItemRenderStates) => JSX.Element;
+  itemRender: (option: Option, states: ItemRenderStates) => React.JSX.Element;
   itemClassName?: string;
   searchable?: boolean;
   onSearch?: Function;
@@ -122,12 +121,11 @@ export class ResultList extends React.Component<
     this.searchRef = ref;
   }
 
+  private itemsRef = React.createRef<HTMLDivElement>();
+
   initSortable() {
     const ns = this.props.classPrefix;
-    const dom = findDOMNode(this) as HTMLElement;
-    const container = dom.querySelector(
-      `.${ns}Selections-items`
-    ) as HTMLElement;
+    const container = this.itemsRef.current;
 
     if (!container) {
       return;
@@ -334,7 +332,7 @@ export class ResultList extends React.Component<
     return (
       <>
         {Array.isArray(value) && value.length ? (
-          <div className={cx('Selections-items')}>
+          <div ref={this.itemsRef} className={cx('Selections-items')}>
             {value.length > virtualThreshold ? (
               <AutoSizer>
                 {({height}: {height: number}) => (

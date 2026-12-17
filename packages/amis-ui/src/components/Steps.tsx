@@ -14,12 +14,12 @@ export type StepObject = {
   /**
    * 标题
    */
-  title?: string | JSX.Element;
+  title?: string | React.JSX.Element;
 
   /**
    * 子标题
    */
-  subTitle?: string | JSX.Element;
+  subTitle?: string | React.JSX.Element;
 
   /**
    * 图标
@@ -31,7 +31,7 @@ export type StepObject = {
   /**
    * 描述
    */
-  description?: string | JSX.Element;
+  description?: string | React.JSX.Element;
 
   status?: StepStatus;
 

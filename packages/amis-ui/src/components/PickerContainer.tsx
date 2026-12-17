@@ -20,7 +20,7 @@ export interface PickerContainerProps
     onClick: (e: React.MouseEvent) => void;
     setState: (state: any) => void;
     isOpened: boolean;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
   bodyRender: (props: {
     onClose: () => void;
     value: any;
@@ -28,7 +28,7 @@ export interface PickerContainerProps
     setState: (state: any) => void;
     loading?: boolean;
     [propName: string]: any;
-  }) => JSX.Element | null;
+  }) => React.JSX.Element | null;
   value?: any;
   onFocus?: () => void;
   onClose?: () => void;

@@ -27,11 +27,11 @@ export interface SchemaEditorProps extends LocaleProps, ThemeProps {
   renderExtraProps?: (
     value: JSONSchema,
     onChange: (value: JSONSchema) => void
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   renderModalProps?: (
     value: JSONSchema,
     onChange: (value: JSONSchema) => void
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
   disabledTypes?: Array<string>;
 

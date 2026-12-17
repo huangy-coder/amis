@@ -13,6 +13,16 @@ import {
 } from 'amis';
 import {isAlive} from 'mobx-state-tree';
 
+export function previewSession(
+  base: string | undefined,
+  editable: boolean | undefined,
+  iframe: boolean
+) {
+  return `${base}-${editable ? 'edit' : 'preview'}-${
+    iframe ? 'iframe' : 'smart'
+  }-preview`;
+}
+
 /**
  * 这个用了 observer，所以能最小程度的刷新，数据不变按理是不会刷新的。
  */
@@ -29,8 +39,9 @@ export interface IFramePreviewProps {
 @observer
 export default class IFramePreview extends React.Component<IFramePreviewProps> {
   initialContent: string = '';
-  dialogMountRef: React.RefObject<HTMLDivElement> = React.createRef();
+  dialogMountRef = React.createRef<HTMLDivElement>();
   iframeRef: HTMLIFrameElement;
+  private focusTimer?: ReturnType<typeof setTimeout>;
   constructor(props: IFramePreviewProps) {
     super(props);
 
@@ -61,8 +72,8 @@ export default class IFramePreview extends React.Component<IFramePreviewProps> {
       // 一般弹框动画差不多 350ms
       // 延时 350ms，在弹框中展示编辑器效果要好点。
       const store = this.props.manager.store;
-      setTimeout(() => {
-        if (isAlive(store)) {
+      this.focusTimer = setTimeout(() => {
+        if (isAlive(store) && !store.activeId && !store.selections.length) {
           const first = findTree(
             store.outline,
             item => !item.isRegion && item.clickable
@@ -74,6 +85,10 @@ export default class IFramePreview extends React.Component<IFramePreviewProps> {
     } else {
       this.props.manager.buildRenderersAndPanels();
     }
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.focusTimer);
   }
 
   @autobind
@@ -132,9 +147,7 @@ export default class IFramePreview extends React.Component<IFramePreviewProps> {
             },
             {
               ...env,
-              session: `${env.session}-${
-                editable ? 'edit' : 'preview'
-              }-iframe-preview`,
+              session: previewSession(env.session, editable, true),
               SchemaRenderer: editable ? SchemaRenderer : undefined,
               useMobileUI: true,
               isMobile: this.isMobile,
@@ -254,7 +267,7 @@ function InnerComponent({
   }, []);
 
   const handleDragEnter = React.useCallback((e: DragEvent) => {
-    if (!editable) {
+    if (!editableRef.current) {
       return;
     }
     e.stopPropagation();
@@ -262,7 +275,7 @@ function InnerComponent({
   }, []);
 
   const handleDragLeave = React.useCallback((e: DragEvent) => {
-    if (!editable) {
+    if (!editableRef.current) {
       return;
     }
     e.stopPropagation();
@@ -270,7 +283,7 @@ function InnerComponent({
   }, []);
 
   const handleDragOver = React.useCallback((e: DragEvent) => {
-    if (!editable) {
+    if (!editableRef.current) {
       return;
     }
     e.stopPropagation();
@@ -278,7 +291,7 @@ function InnerComponent({
   }, []);
 
   const handleDrop = React.useCallback((e: DragEvent) => {
-    if (!editable) {
+    if (!editableRef.current) {
       return;
     }
     e.stopPropagation();
@@ -319,7 +332,7 @@ function InnerComponent({
       doc!.removeEventListener('click', handleBodyClick);
       layer!.removeEventListener('mouseleave', handleMouseLeave);
       layer!.removeEventListener('mousemove', handleMouseMove);
-      layer!.removeEventListener('click', handleClick);
+      layer!.removeEventListener('click', handleClick, true);
       layer!.removeEventListener('mouseover', handeMouseOver);
       layer!.removeEventListener('dblclick', handleDBClick);
       layer!.removeEventListener('submit', handleSubmit);

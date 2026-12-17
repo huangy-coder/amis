@@ -80,7 +80,7 @@ export interface AnchorNavProps
     section: AnchorNavSectionSchema,
     props: AnchorNavProps,
     index: number | string
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export interface AnchorNavState {
@@ -101,7 +101,7 @@ export default class AnchorNav extends React.Component<
     section: AnchorNavSectionSchema,
     props: AnchorNavProps,
     index: number | string
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
   constructor(props: AnchorNavProps) {
     super(props);
@@ -177,7 +177,7 @@ export default class AnchorNav extends React.Component<
     } = this.props;
 
     links = Array.isArray(links) ? links : [links];
-    let children: Array<JSX.Element | null> = [];
+    let children: Array<React.JSX.Element | null> = [];
 
     links.forEach((section, index) => {
       if (isVisible(section, data)) {

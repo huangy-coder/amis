@@ -157,7 +157,7 @@ export interface PortletProps
     tab: PortletTabSchema,
     props: PortletProps,
     index: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export interface PortletState {
@@ -174,7 +174,7 @@ export class Portlet extends React.Component<PortletProps, PortletState> {
     tab: PortletTabSchema,
     props: PortletProps,
     index: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   constructor(props: PortletProps) {
     super(props);
 
@@ -204,7 +204,7 @@ export class Portlet extends React.Component<PortletProps, PortletState> {
 
   renderToolbarItem(toolbar: Array<AMISButtonSchema>) {
     const {render} = this.props;
-    let actions: Array<JSX.Element> = [];
+    let actions: Array<React.JSX.Element> = [];
     if (Array.isArray(toolbar)) {
       toolbar.forEach((action, index) =>
         actions.push(
@@ -299,7 +299,7 @@ export class Portlet extends React.Component<PortletProps, PortletState> {
     }
 
     tabs = Array.isArray(tabs) ? tabs : [tabs];
-    let children: Array<JSX.Element | null> = [];
+    let children: Array<React.JSX.Element | null> = [];
 
     const tabClassname = cx(`${ns}Portlet-tab`, tabsClassName, {
       ['unactive-select']: tabs.length <= 1,

@@ -36,16 +36,51 @@ export function filterClassNameObject(
   return result;
 }
 
-/**
- * 处理 Props 数据，所有带 On 结束的做一次
- *
- * xxxOn
- * xxxExpr
- *
- *
- * @param schema
- * @param data
- */
+interface ExprKey {
+  key: string;
+  name: string;
+  type: string;
+}
+
+// 只缓存属性名的解析结果。值、数据域、忽略列表和 __props 每次都可能不同。
+const exprKeys = new WeakMap<
+  PlainObject,
+  {
+    keys: string[];
+    rules: ExprKey[];
+    sealed: boolean;
+  }
+>();
+
+function getExprKeys(schema: PlainObject): ExprKey[] {
+  if (!schema || typeof schema !== 'object') {
+    return [];
+  }
+  const cached = exprKeys.get(schema);
+  if (cached?.sealed) {
+    return cached.rules;
+  }
+  const keys = Object.getOwnPropertyNames(schema);
+  // 编辑器可能原地增删字段，顺序也会影响 className 与 classNameExpr 的覆盖。
+  if (
+    cached &&
+    keys.length === cached.keys.length &&
+    keys.every((key, i) => key === cached.keys[i])
+  ) {
+    return cached.rules;
+  }
+  const rules: ExprKey[] = [];
+  for (const key of keys) {
+    const parts = /^(.*)(On|Expr|[cC]lassName)(Raw)?$/.exec(key);
+    if (parts) {
+      rules.push({key, name: parts[1], type: parts[2]});
+    }
+  }
+  exprKeys.set(schema, {keys, rules, sealed: Object.isSealed(schema)});
+  return rules;
+}
+
+/** 计算 On、Expr 和 className 属性。 */
 export function getExprProperties(
   schema: PlainObject,
   data: object = {},
@@ -55,51 +90,40 @@ export function getExprProperties(
   const exprProps: PlainObject = {};
   let ctx: any = null;
 
-  Object.getOwnPropertyNames(schema).forEach(key => {
+  getExprKeys(schema).forEach(({key, name, type}) => {
     if (ignoreList && ~ignoreList.indexOf(key)) {
       return;
     }
 
-    let parts = /^(.*)(On|Expr|(?:c|C)lassName)(Raw)?$/.exec(key);
-    const type = parts?.[2];
     let value: any = schema[key];
 
     if (
       value &&
       (typeof value === 'string' ||
         Object.prototype.toString.call(value) === '[object Object]') &&
-      parts?.[1] &&
+      name &&
       (type === 'On' || type === 'Expr')
     ) {
-      key = parts[1];
-
-      if (type === 'On' || type === 'Expr') {
-        if (
-          !ctx &&
-          props &&
-          typeof value === 'string' &&
-          ~value.indexOf('__props')
-        ) {
-          ctx = injectPropsToObject(data, {
-            __props: props
-          });
-        }
-
-        if (type === 'On') {
-          value =
-            props?.[key] ||
-            evalExpressionWithConditionBuilder(value, ctx || data);
-        } else {
-          value = filter(value, ctx || data);
-        }
+      if (
+        !ctx &&
+        props &&
+        typeof value === 'string' &&
+        value.includes('__props')
+      ) {
+        ctx = injectPropsToObject(data, {__props: props});
       }
+      value =
+        type === 'On'
+          ? props?.[name] ||
+            evalExpressionWithConditionBuilder(value, ctx || data)
+          : filter(value, ctx || data);
 
       // classNameExpr 做合并处理
-      if (/className$/i.test(key) && props?.[key]) {
-        value = classnames(value, props[key]);
+      if (/className$/i.test(name) && props?.[name]) {
+        value = classnames(value, props[name]);
       }
 
-      exprProps[key] = value;
+      exprProps[name] = value;
     } else if (
       (type === 'className' || type === 'ClassName') &&
       !props?.[key] && // 如果 props 里面有则是 props 优先
@@ -118,14 +142,14 @@ export function hasExprPropertiesChanged(
   schema: PlainObject,
   prevSchema: PlainObject
 ) {
-  return Object.getOwnPropertyNames(schema).some(key => {
-    let parts = /^(.*)(On|Expr|(?:c|C)lassName)(Raw)?$/.exec(key);
-    if (parts) {
-      return schema[key] !== prevSchema[key];
-    }
-
-    return false;
-  });
+  const current = getExprKeys(schema);
+  const previous = getExprKeys(prevSchema);
+  return (
+    current.length !== previous.length ||
+    current.some(
+      ({key}, i) => key !== previous[i].key || schema[key] !== prevSchema[key]
+    )
+  );
 }
 
 export default getExprProperties;

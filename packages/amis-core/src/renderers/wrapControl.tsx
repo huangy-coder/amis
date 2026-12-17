@@ -1,5 +1,5 @@
 import React from 'react';
-import {IFormStore, IFormItemStore} from '../store/form';
+import {flushingForms, IFormStore, IFormItemStore} from '../store/form';
 import debouce from 'lodash/debounce';
 import isEqual from 'lodash/isEqual';
 
@@ -32,7 +32,9 @@ import {AMISFormItem, FormItemConfig, FormItemWrap} from './Item';
 import {Api, DataChangeReason} from '../types';
 import {TableStore} from '../store/table';
 import pick from 'lodash/pick';
-import {reaction} from 'mobx';
+import {reaction, untracked} from 'mobx';
+import {releaseStore, retainStore} from '../store/lifecycle';
+import {removeStore} from '../store/manager';
 import {
   callStrFunction,
   changedEffect,
@@ -97,12 +99,16 @@ export interface ControlProps {
 export function wrapControl<
   T extends React.ComponentType<React.ComponentProps<T> & ControlProps>
 >(config: Omit<FormItemConfig, 'component'>, ComposedComponent: T) {
-  type OuterProps = JSX.LibraryManagedAttributes<
+  type OuterProps = React.JSX.LibraryManagedAttributes<
     T,
     Omit<React.ComponentProps<T>, keyof ControlProps>
   > &
     ControlOutterProps;
 
+  const defaults =
+    'defaultProps' in ComposedComponent
+      ? ComposedComponent.defaultProps
+      : undefined;
   const result = hoistNonReactStatic(
     withRootStore(
       observer(
@@ -129,9 +135,23 @@ export function wrapControl<
             leading: false
           });
 
+          private initialized = false;
+          private emitInitial = false;
+
           constructor(props: OuterProps) {
             super(props);
+            this.getValue = this.getValue.bind(this);
+            this.setValue = this.setValue.bind(this);
+            this.handleChange = this.handleChange.bind(this);
+            this.setPrinstineValue = this.setPrinstineValue.bind(this);
+            this.controlRef = this.controlRef.bind(this);
+            this.handleBlur = this.handleBlur.bind(this);
+            this.validate = this.validate.bind(this);
+            this.flushChange = this.flushChange.bind(this);
+            this.renderChild = this.renderChild.bind(this);
+          }
 
+          private initModel(props: Readonly<OuterProps>) {
             const {
               formStore: form,
               formItem,
@@ -169,18 +189,9 @@ export function wrapControl<
               }
             } = this.props;
 
-            this.getValue = this.getValue.bind(this);
-            this.setValue = this.setValue.bind(this);
-            this.handleChange = this.handleChange.bind(this);
-            this.setPrinstineValue = this.setPrinstineValue.bind(this);
-            this.controlRef = this.controlRef.bind(this);
-            this.handleBlur = this.handleBlur.bind(this);
-            this.validate = this.validate.bind(this);
-            this.flushChange = this.flushChange.bind(this);
-            this.renderChild = this.renderChild.bind(this);
             let name =
               this.props.$schema.name ||
-              (ComposedComponent.defaultProps as Record<string, unknown>)?.name;
+              (defaults as Record<string, unknown>)?.name;
 
             // 如果 name 是表达式
             // 扩充 each 用法
@@ -214,10 +225,7 @@ export function wrapControl<
             formItem?.addSubFormItem(model);
             model.config({
               // 理论上需要将渲染器的 defaultProps 全部生效，此处保险起见先只处理 multiple
-              ...pick(
-                {...ComposedComponent.defaultProps, ...this.props.$schema},
-                ['multiple']
-              ),
+              ...pick({...defaults, ...this.props.$schema}, ['multiple']),
               id,
               type,
               required: props.required || required,
@@ -262,44 +270,39 @@ export function wrapControl<
               this.setInitialValue(value);
             }
 
-            if (
-              onChange &&
+            // 优先使用上下文里的值。只有默认值或表达式生效时才需要写回。
+            const useDefault =
               value !== undefined &&
               model.tmpValue !== undefined &&
-              // 要么是默认值起作用了
-              // 要么是表达式起作用了
-              // 只有这两种情况才会触发 onChange
-              // 比如以下 case 就不应该触发
-              // 关联到上下文数据了，同时设置了默认值，因为是上下文数据优先，这个时候就不应该触发 onChange，因为没变化
-              (value === model.tmpValue || valueIsExp)
-            ) {
-              // 组件默认值支持表达式需要: 避免初始化时上下文中丢失组件默认值
-              if (model.extraName) {
-                const values = model.splitExtraValue(model.tmpValue);
-                onChange(values[0], model.name, false, true);
-                onChange(values[1], model.extraName, false, true);
-              } else {
-                onChange(model.tmpValue, model.name, false, true);
-              }
-            } else if (
-              onChange &&
-              typeof propValue === 'undefined' &&
-              typeof store?.getValueByName(model.name, false) === 'undefined' &&
-              // todo 后续再优化这个判断，
-              // 目前 input-table 中默认值会给冲掉，所以加上这个判断
-              // 对应 issue 为 https://github.com/baidu/amis/issues/2674
-              store?.storeType !== TableStore.name
-            ) {
-              // 如果没有初始值，通过 onChange 设置过去
-              if (model.extraName) {
-                const values = model.splitExtraValue(model.tmpValue);
-                onChange(values[0], model.name, false, true);
-                onChange(values[1], model.extraName, false, true);
-              } else {
-                onChange(model.tmpValue, model.name, false, true);
-              }
-            }
+              (value === model.tmpValue || valueIsExp);
+            this.emitInitial =
+              !!onChange &&
+              (useDefault ||
+                (propValue === undefined &&
+                  store?.getValueByName(model.name, false) === undefined &&
+                  // input-table 的默认值由表格管理，避免覆盖已有值。#2674
+                  store?.storeType !== TableStore.name));
 
+            // 表单初始化时，同名字段和后续的格式化逻辑会读取前一个控件
+            // 写入的默认值。已初始化的表单新增字段则等挂载后再通知，
+            // 避免在渲染时触发上层组件更新。
+            if (!props.formInited) this.syncInitial(model);
+          }
+
+          private syncInitial(model: IFormItemStore) {
+            const {onChange} = this.props;
+            if (!this.emitInitial || !onChange) return;
+            this.emitInitial = false;
+            if (model.extraName) {
+              const values = model.splitExtraValue(model.tmpValue);
+              onChange(values[0], model.name, false, true);
+              onChange(values[1], model.extraName, false, true);
+            } else {
+              onChange(model.tmpValue, model.name, false, true);
+            }
+          }
+
+          private watchValidation(model: IFormItemStore) {
             this.reaction = reaction(
               () => model.validatedAt,
               (validatedAt: number) => {
@@ -322,6 +325,11 @@ export function wrapControl<
           }
 
           componentDidMount() {
+            if (this.model) {
+              retainStore(this.model);
+              this.syncInitial(this.model);
+              this.watchValidation(this.model);
+            }
             const {
               store,
               formStore: form,
@@ -507,14 +515,13 @@ export function wrapControl<
           }
 
           componentWillUnmount() {
-            this.hook && this.props.removeHook?.(this.hook);
             this.hook2 && this.props.removeHook?.(this.hook2);
             this.hook3 && this.props.removeHook?.(this.hook3, 'flush');
             // this.lazyEmitChange.flush();
 
             this.lazyEmitChange.cancel();
             this.reaction?.();
-            this.disposeModel();
+            if (this.model) releaseStore(this.model, () => this.disposeModel());
           }
 
           setInitialValue(value: any) {
@@ -576,7 +583,7 @@ export function wrapControl<
           }
 
           disposeModel() {
-            const {formStore: form, formItem, rootStore} = this.props;
+            const {formStore: form, formItem} = this.props;
 
             if (
               this.model &&
@@ -598,7 +605,7 @@ export function wrapControl<
                   type: 'hide'
                 });
 
-              isAlive(rootStore) && rootStore.removeStore(this.model);
+              removeStore(this.model);
             }
             delete this.model;
           }
@@ -753,7 +760,16 @@ export function wrapControl<
               type === 'formula' ? 'formulaChanged' : 'input'
             );
 
-            if (changeImmediately || conrolChangeImmediately || !formInited) {
+            // 组合控件的子字段可能在父控件的 flush 钩子之后才写回。
+            // 提交期间要同步传递这次变更，避免提交旧值。
+            if (form && flushingForms.has(form)) {
+              this.lazyEmitChange.cancel();
+              this.emitChange(submitOnChange);
+            } else if (
+              changeImmediately ||
+              conrolChangeImmediately ||
+              !formInited
+            ) {
               this.emitChange(submitOnChange);
             } else {
               // this.props.onTmpValueChange?.(value, this.model.name);
@@ -888,6 +904,7 @@ export function wrapControl<
           }
 
           setPrinstineValue(value: any) {
+            this.emitInitial = false;
             if (!this.model) {
               return;
             }
@@ -972,6 +989,10 @@ export function wrapControl<
           }
 
           render() {
+            if (!this.initialized) {
+              this.initialized = true;
+              untracked(() => this.initModel(this.props));
+            }
             const {
               controlWidth,
               disabled,
@@ -1019,7 +1040,7 @@ export function wrapControl<
 
             return (
               <ComposedComponent
-                {...(this.props as JSX.LibraryManagedAttributes<
+                {...(this.props as React.JSX.LibraryManagedAttributes<
                   T,
                   React.ComponentProps<T>
                 >)}

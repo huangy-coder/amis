@@ -866,4 +866,6 @@ export const FormStore = ServiceStore.named('FormStore')
   });
 
 export type IFormStore = Instance<typeof FormStore>;
+// 提交前的同步只与当前表单有关，无需为每个表单项下发额外属性。
+export const flushingForms: WeakSet<IFormStore> = new WeakSet();
 export {IFormItemStore};

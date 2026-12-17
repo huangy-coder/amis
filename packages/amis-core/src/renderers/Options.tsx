@@ -223,7 +223,7 @@ export interface OptionsBasicConfig extends FormItemBasicConfig {
   autoLoadOptionsFromSource?: boolean;
 }
 
-export interface OptionsConfig extends OptionsBasicConfig {
+export interface OptionsConfig extends Omit<OptionsBasicConfig, 'component'> {
   component: React.ComponentType<OptionsControlProps>;
 }
 
@@ -312,25 +312,18 @@ export class OptionsControlBase<
 
   input: any;
   mounted = false;
+  private waitingForInit = false;
 
   constructor(props: T, readonly config: OptionsConfig) {
     super(props);
 
     const {
-      initFetch,
       formItem,
       source,
       data,
-      setPrinstineValue,
-      defaultValue,
       multiple,
-      joinValues,
-      extractValue,
-      addHook,
-      formInited,
       valueField,
       options,
-      value,
       defaultCheckAll
     } = props;
 
@@ -338,18 +331,18 @@ export class OptionsControlBase<
       return;
     }
 
-    formItem.setOptions(
-      normalizeOptions(options, undefined, valueField),
-      this.changeOptionValue,
-      data
-    );
-
-    this.toDispose.push(
-      reaction(
-        () => JSON.stringify([formItem.loading, formItem.filteredOptions]),
-        () => this.mounted && this.forceUpdate()
-      )
-    );
+    // 普通文本框也复用选项控件。没有选项和值时，保留模型的初始空列表。
+    if (
+      options != null ||
+      props.value !== undefined ||
+      formItem.options.length
+    ) {
+      formItem.setOptions(
+        normalizeOptions(options, undefined, valueField),
+        this.changeOptionValue,
+        data
+      );
+    }
 
     // 默认全选。这里会和默认值\回填值逻辑冲突，所以如果有配置source则不执行默认全选
     if (
@@ -360,8 +353,32 @@ export class OptionsControlBase<
     ) {
       this.defaultCheckAll();
     }
+  }
 
-    let loadOptions: boolean = initFetch !== false;
+  private bindOptions() {
+    const {
+      formItem,
+      initFetch,
+      setPrinstineValue,
+      defaultValue,
+      multiple,
+      joinValues,
+      extractValue,
+      addHook,
+      formInited,
+      valueField,
+      value
+    } = this.props;
+    if (!formItem) return;
+
+    // 被 React 丢弃的构造实例不能留下读取旧 props 的请求或订阅。
+    this.toDispose.push(
+      reaction(
+        () => JSON.stringify([formItem.loading, formItem.filteredOptions]),
+        () => this.mounted && this.forceUpdate()
+      )
+    );
+
     let setInitValue: Function | null = null;
 
     if (joinValues === false && defaultValue) {
@@ -380,16 +397,21 @@ export class OptionsControlBase<
       };
     }
 
-    if (loadOptions && config.autoLoadOptionsFromSource !== false) {
+    if (
+      initFetch !== false &&
+      this.config.autoLoadOptionsFromSource !== false
+    ) {
+      this.waitingForInit = !formInited && !!addHook;
       this.toDispose.push(
         formInited || !addHook
           ? formItem.addInitHook(async () => {
               await this.reload();
-              setInitValue?.();
+              if (this.mounted) setInitValue?.();
             })
           : addHook(async (data: any) => {
+              this.waitingForInit = false;
               await this.initOptions(data);
-              setInitValue?.();
+              if (this.mounted) setInitValue?.();
             }, 'init')
       );
     } else {
@@ -399,6 +421,7 @@ export class OptionsControlBase<
 
   componentDidMount() {
     this.mounted = true;
+    this.bindOptions();
     this.normalizeValue();
   }
 
@@ -451,6 +474,7 @@ export class OptionsControlBase<
       this.normalizeValue();
     } else if (
       this.config.autoLoadOptionsFromSource !== false &&
+      !this.waitingForInit &&
       (props.formInited || typeof props.formInited === 'undefined') &&
       props.source &&
       formItem &&
@@ -495,8 +519,9 @@ export class OptionsControlBase<
             this.changeOptionValue,
             undefined
           )
-          .then(() => this.normalizeValue())
-          .then(async () => {
+          .then(async result => {
+            if (!result || !this.mounted) return;
+            this.normalizeValue();
             await this.onLoadOptionsFinished();
           });
       }
@@ -803,8 +828,8 @@ export class OptionsControlBase<
             isInit ? setPrinstineValue : onChange,
             setError
           )
-          .then(async () => {
-            await this.onLoadOptionsFinished();
+          .then(async result => {
+            if (result && this.mounted) await this.onLoadOptionsFinished();
           })
       : undefined;
   }
@@ -877,10 +902,10 @@ export class OptionsControlBase<
   async initOptions(data: any) {
     await this.reloadOptions(false, true);
     const {formItem, name, multiple, defaultCheckAll} = this.props;
-    if (!formItem) {
+    if (!this.mounted || !formItem || !isAlive(formItem)) {
       return;
     }
-    if (isAlive(formItem) && formItem.value) {
+    if (formItem.value) {
       setVariable(data, name!, formItem.value);
     }
 
@@ -1455,7 +1480,7 @@ export function registerOptionsControl(config: OptionsConfig) {
       placeholder: 'Select.placeholder',
       resetValue: '',
       deleteConfirmText: 'deleteConfirm',
-      ...Control.defaultProps
+      ...('defaultProps' in Control ? Control.defaultProps : {})
     };
     static propsList: any = (Control as any).propsList
       ? [...(Control as any).propsList]

@@ -2,15 +2,19 @@
  * 兼容之前的 RootCloseWrapper 写法
  */
 
-import React, {useState} from 'react';
+import React from 'react';
 import useRootClose from 'react-overlays/useRootClose';
-import {findDomCompat as findDOMNode} from '../utils/findDomCompat';
+import {findDomCompat} from '../utils/findDomCompat';
 
-export const RootClose = ({children, onRootClose, ...props}: any) => {
-  const [rootComponent, attachRef] = useState(null);
-  const rootElement = findDOMNode(rootComponent) as Element;
+export const RootClose = ({children, onRootClose, rootRef, ...props}: any) => {
+  const localRef = React.useRef<HTMLElement | null>(null);
+  const attachRef = React.useCallback((value: unknown) => {
+    localRef.current = findDomCompat(value);
+  }, []);
+  const boundary = rootRef || localRef;
   const onClose = React.useCallback(
     (e: Event) => {
+      const rootElement = boundary.current;
       const target = e.target as HTMLElement;
       const belongedModal = target.closest('[role=dialog]');
       if (
@@ -21,10 +25,10 @@ export const RootClose = ({children, onRootClose, ...props}: any) => {
       }
       onRootClose && onRootClose(e);
     },
-    [rootComponent, onRootClose]
+    [boundary, onRootClose]
   );
 
-  useRootClose(rootElement, onClose, props);
+  useRootClose(boundary, onClose, props);
 
   return typeof children === 'function' ? children(attachRef) : children;
 };

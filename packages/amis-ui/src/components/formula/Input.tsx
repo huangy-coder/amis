@@ -73,7 +73,7 @@ export interface FormulaInputProps
     onChange: (value: any) => void;
     className?: string;
     inputSettings: FormulaPickerInputSettings;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
 }
 
 const FormulaInput = (props: FormulaInputProps, ref: any) => {

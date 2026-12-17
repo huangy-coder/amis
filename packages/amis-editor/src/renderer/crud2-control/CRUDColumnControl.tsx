@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import Sortable from 'sortablejs';
 import {FormItem, Button, Icon, toast, Tag, Spinner, autobind} from 'amis';
 import {TooltipWrapper} from 'amis-ui';
@@ -13,7 +12,7 @@ import AddColumnModal from './AddColumnModal';
 
 import type {FormControlProps} from 'amis';
 import type {SortableEvent} from 'sortablejs';
-import type {ColumnSchema} from 'amis/lib/renderers/Table2';
+import type {ColumnSchema} from 'amis/lib/renderers/Table2/index';
 import type {DSBuilderInterface} from '../../builder';
 
 interface Option {
@@ -61,7 +60,7 @@ export class CRUDColumnControl extends React.Component<
 
   drag?: HTMLElement | null;
 
-  dom?: HTMLElement;
+  private containerRef = React.createRef<HTMLDivElement>();
 
   constructor(props: CRUDColumnControlProps) {
     super(props);
@@ -74,7 +73,6 @@ export class CRUDColumnControl extends React.Component<
   }
 
   componentDidMount(): void {
-    this.dom = findDOMNode(this) as HTMLElement;
     this.initOptions();
   }
 
@@ -144,7 +142,7 @@ export class CRUDColumnControl extends React.Component<
   @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -152,54 +150,47 @@ export class CRUDColumnControl extends React.Component<
     this.drag = ref;
   }
 
-  initDragging() {
+  initDragging(list: HTMLElement) {
     const {classnames: cx} = this.props;
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector(
-        `.${cx('ae-CRUDConfigControl-list')}`
-      ) as HTMLUListElement,
-      {
-        group: 'CRUDColumnControlGroup',
-        animation: 150,
-        handle: `.${cx('ae-CRUDConfigControl-list-item')}`,
-        ghostClass: `.${cx('ae-CRUDConfigControl-list-item--dragging')}`,
-        onEnd: (e: SortableEvent) => {
-          if (
-            e.newIndex === e.oldIndex ||
-            e.newIndex == null ||
-            e.oldIndex == null
-          ) {
-            return;
-          }
-
-          const parent = e.to as HTMLElement;
-
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const options = this.state.options.concat();
-
-          // options[e.oldIndex] = options.splice(
-          //   e.newIndex,
-          //   1,
-          //   options[e.oldIndex]
-          // )[0];
-          options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
-
-          this.setState({options}, () => this.handleSort());
+    this.sortable = new Sortable(list, {
+      group: 'CRUDColumnControlGroup',
+      animation: 150,
+      handle: `.${cx('ae-CRUDConfigControl-list-item')}`,
+      ghostClass: `.${cx('ae-CRUDConfigControl-list-item--dragging')}`,
+      onEnd: (e: SortableEvent) => {
+        if (
+          e.newIndex === e.oldIndex ||
+          e.newIndex == null ||
+          e.oldIndex == null
+        ) {
+          return;
         }
+
+        const parent = e.to as HTMLElement;
+
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const options = this.state.options.concat();
+
+        // options[e.oldIndex] = options.splice(
+        //   e.newIndex,
+        //   1,
+        //   options[e.oldIndex]
+        // )[0];
+        options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
+
+        this.setState({options}, () => this.handleSort());
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -410,7 +401,8 @@ export class CRUDColumnControl extends React.Component<
           level: 'link',
           align: 'right',
           trigger: ['click'],
-          popOverContainer: env.getModalContainer ?? this.dom ?? document.body,
+          popOverContainer:
+            env.getModalContainer ?? this.containerRef.current ?? document.body,
           icon: 'column-add',
           label: '添加列',
           className: cx('ae-CRUDConfigControl-dropdown'),
@@ -446,7 +438,7 @@ export class CRUDColumnControl extends React.Component<
     const {options, loading, showAddModal, addModalData} = this.state;
 
     return (
-      <div className={cx('ae-CRUDConfigControl')}>
+      <div ref={this.containerRef} className={cx('ae-CRUDConfigControl')}>
         {loading ? (
           <Spinner
             show

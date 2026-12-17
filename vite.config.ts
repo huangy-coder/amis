@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
+import {reactCompiler} from './scripts/react-compiler.mjs';
 import path from 'path';
 import svgr from 'vite-plugin-svgr';
 import monacoEditorPlugin from 'vite-plugin-monaco-editor';
@@ -24,16 +25,12 @@ export default defineConfig({
     mockApi(),
     transformMobileHtml(),
 
-    react({
-      babel: {
-        parserOpts: {
-          plugins: ['decorators-legacy', 'classProperties']
-        }
-      }
-    }),
+    reactCompiler(),
+    react(),
     svgr({
-      exportAsDefault: true,
+      include: '**/*.svg',
       svgrOptions: {
+        jsxRuntime: 'automatic',
         svgProps: {
           className: 'icon'
         },
@@ -48,11 +45,22 @@ export default defineConfig({
     })
   ].filter(n => n),
   optimizeDeps: {
-    include: ['amis-formula/lib/doc'],
+    // 扫描源码入口，避免首次打开编辑器时异步渲染器触发二次预打包。
+    entries: [
+      'index.html',
+      'examples/**/*.html',
+      'packages/*/index.html',
+      'packages/amis-formula/src/index.ts',
+      'packages/amis-core/src/index.tsx',
+      'packages/amis-ui/src/index.tsx',
+      'packages/amis/src/index.tsx',
+      'packages/amis-editor/src/index.tsx',
+      'packages/amis-editor-core/src/index.ts',
+      'packages/amis-theme-editor-helper/src/index.ts'
+    ],
+    include: ['amis-formula/lib/doc', 'react-compiler-runtime'],
     exclude: ['amis-core', 'amis-formula', 'amis', 'amis-ui'],
-    esbuildOptions: {
-      target: 'esnext'
-    }
+    rolldownOptions: {transform: {target: 'esnext'}}
   },
   css: {
     preprocessorOptions: {

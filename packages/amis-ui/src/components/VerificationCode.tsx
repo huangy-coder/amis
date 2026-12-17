@@ -5,8 +5,6 @@ import React, {
   ClipboardEvent,
   useEffect,
   useMemo,
-  ComponentState,
-  PropsWithoutRef,
   useRef,
   useState
 } from 'react';
@@ -93,8 +91,8 @@ export function isUndefined(obj: any): obj is undefined {
   return obj === undefined;
 }
 
-export function usePrevious<T>(value: PropsWithoutRef<T> | ComponentState) {
-  const ref = useRef();
+export function usePrevious<T>(value: T) {
+  const ref = useRef<typeof value | undefined>(undefined);
   useEffect(() => {
     ref.current = value;
   });
@@ -122,7 +120,7 @@ export function useMergeValue<T>(
     }
 
     if (value === undefined && prevPropsValue !== value) {
-      setStateValue(value);
+      setStateValue(defaultStateValue);
     }
   }, [value]);
 

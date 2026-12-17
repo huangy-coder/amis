@@ -193,16 +193,13 @@ export default class SelectControl extends React.Component<SelectProps, any> {
 
   input: any;
   unHook: Function;
-  lazyloadRemote: Function;
+  lazyloadRemote = debounce(this.loadRemote.bind(this), 250);
+  private activeRequest?: symbol;
   lastTerm: string = ''; // 用来记录上一次搜索时关键字
   constructor(props: SelectProps) {
     super(props);
 
     this.changeValue = this.changeValue.bind(this);
-    this.lazyloadRemote = debounce(this.loadRemote.bind(this), 250, {
-      trailing: true,
-      leading: false
-    });
     this.inputRef = this.inputRef.bind(this);
   }
 
@@ -218,13 +215,14 @@ export default class SelectControl extends React.Component<SelectProps, any> {
         props.data
       )
     ) {
-      this.lazyloadRemote(this.lastTerm);
+      this.scheduleRemote(this.lastTerm);
     }
   }
 
   componentWillUnmount() {
     this.unHook && this.unHook();
-    this.fetchCancel = null;
+    this.lazyloadRemote.cancel();
+    this.cancelRemote(true);
   }
 
   inputRef(ref: any) {
@@ -333,6 +331,22 @@ export default class SelectControl extends React.Component<SelectProps, any> {
 
   fetchCancel: Function | null = null;
 
+  private cancelRemote(unmount = false) {
+    if (!this.activeRequest) return;
+    this.activeRequest = undefined;
+    const cancel = this.fetchCancel;
+    this.fetchCancel = null;
+    if (!unmount) this.props.setLoading(false);
+    cancel?.('autoComplete request cancelled.');
+  }
+
+  private scheduleRemote = (input: string) => {
+    // 输入变化时旧结果立即失效。清空后 sendOn 可能阻止下一次请求。
+    this.cancelRemote();
+    this.lastTerm = input;
+    this.lazyloadRemote(input);
+  };
+
   async loadRemote(input: string, force = false) {
     const {
       autoComplete,
@@ -356,6 +370,7 @@ export default class SelectControl extends React.Component<SelectProps, any> {
       ));
     }
 
+    this.cancelRemote();
     this.lastTerm = input;
     const ctx = createObject(data, {
       term: input,
@@ -368,18 +383,16 @@ export default class SelectControl extends React.Component<SelectProps, any> {
       });
     }
 
-    if (this.fetchCancel) {
-      this.fetchCancel?.('autoComplete request cancelled.');
-      this.fetchCancel = null;
-      setLoading(false);
-    }
-
+    const request = Symbol();
+    this.activeRequest = request;
     setLoading(true);
     try {
       const ret = await env.fetcher(autoComplete, ctx, {
-        cancelExecutor: (executor: Function) => (this.fetchCancel = executor)
+        cancelExecutor: (executor: Function) => {
+          if (request === this.activeRequest) this.fetchCancel = executor;
+        }
       });
-      this.fetchCancel = null;
+      if (request !== this.activeRequest) return;
 
       const options = (ret.data && (ret.data as any).options) || ret.data || [];
       const combinedOptions = this.mergeOptions(options);
@@ -389,8 +402,15 @@ export default class SelectControl extends React.Component<SelectProps, any> {
       return {
         options: combinedOptions
       };
+    } catch (error) {
+      if (request !== this.activeRequest || env.isCancel?.(error)) return;
+      throw error;
     } finally {
-      setLoading(false);
+      if (request === this.activeRequest) {
+        this.activeRequest = undefined;
+        this.fetchCancel = null;
+        setLoading(false);
+      }
     }
   }
 
@@ -612,7 +632,7 @@ export default class SelectControl extends React.Component<SelectProps, any> {
                 : filterOption
             }
             loadOptions={
-              isEffectiveApi(autoComplete) ? this.lazyloadRemote : undefined
+              isEffectiveApi(autoComplete) ? this.scheduleRemote : undefined
             }
             showInvalidMatch={showInvalidMatch}
             creatable={creatable}

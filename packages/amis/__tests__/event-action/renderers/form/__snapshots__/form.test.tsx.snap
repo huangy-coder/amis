@@ -161,13 +161,18 @@ exports[`doAction:form clear 1`] = `
                                   >
                                     <span
                                       class="string-value"
-                                      style="cursor: default;"
+                                      style="cursor: default; word-break: break-all;"
                                     >
                                       "
                                       "
                                     </span>
                                   </div>
                                 </div>
+                                <span
+                                  style="display: inline-block; color: rgb(102, 102, 102); font-size: 12px; margin-right: 4px; cursor: default;"
+                                >
+                                  ,
+                                </span>
                               </div>
                               <div
                                 class="variable-row"
@@ -209,7 +214,7 @@ exports[`doAction:form clear 1`] = `
                                   >
                                     <span
                                       class="string-value"
-                                      style="cursor: default;"
+                                      style="cursor: default; word-break: break-all;"
                                     >
                                       "
                                       fex
@@ -217,6 +222,11 @@ exports[`doAction:form clear 1`] = `
                                     </span>
                                   </div>
                                 </div>
+                                <span
+                                  style="display: inline-block; color: rgb(102, 102, 102); font-size: 12px; margin-right: 4px; cursor: default;"
+                                >
+                                  ,
+                                </span>
                               </div>
                               <div
                                 class="variable-row"
@@ -640,17 +650,6 @@ exports[`doAction:form reset 1`] = `
                   type="submit"
                 />
                 <div
-                  class="cxd-Spinner-overlay in"
-                />
-                <div
-                  class="cxd-Spinner cxd-Spinner--overlay in"
-                  data-testid="spinner"
-                >
-                  <div
-                    class="cxd-Spinner-icon cxd-Spinner-icon--default"
-                  />
-                </div>
-                <div
                   class="cxd-Form-item cxd-Form-item--normal"
                   data-amis-name="name"
                   data-role="form-item"
@@ -669,7 +668,7 @@ exports[`doAction:form reset 1`] = `
                     </span>
                   </label>
                   <div
-                    class="cxd-Form-control cxd-TextControl is-disabled"
+                    class="cxd-Form-control cxd-TextControl"
                   >
                     <div
                       class="cxd-TextControl-input"
@@ -677,12 +676,11 @@ exports[`doAction:form reset 1`] = `
                       <input
                         autocomplete="off"
                         class=""
-                        disabled=""
                         name="name"
                         placeholder=""
                         size="10"
                         type="text"
-                        value=""
+                        value="Amis Renderer"
                       />
                     </div>
                   </div>
@@ -706,7 +704,7 @@ exports[`doAction:form reset 1`] = `
                     </span>
                   </label>
                   <div
-                    class="cxd-Form-control cxd-TextControl is-disabled"
+                    class="cxd-Form-control cxd-TextControl"
                   >
                     <div
                       class="cxd-TextControl-input"
@@ -714,7 +712,6 @@ exports[`doAction:form reset 1`] = `
                       <input
                         autocomplete="off"
                         class=""
-                        disabled=""
                         name="author"
                         placeholder=""
                         size="10"
@@ -732,14 +729,14 @@ exports[`doAction:form reset 1`] = `
               <div
                 class="cxd-Panel-btnToolbar cxd-Panel-footer"
               >
-                <div
-                  class="cxd-Button cxd-Button--primary cxd-Button--size-default is-disabled"
-                  disabled=""
+                <button
+                  class="cxd-Button cxd-Button--primary cxd-Button--size-default"
+                  type="submit"
                 >
                   <span>
                     提交
                   </span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -803,17 +800,6 @@ exports[`doAction:form reset 2`] = `
                   style="display: none;"
                   type="submit"
                 />
-                <div
-                  class="cxd-Spinner-overlay"
-                />
-                <div
-                  class="cxd-Spinner cxd-Spinner--overlay"
-                  data-testid="spinner"
-                >
-                  <div
-                    class="cxd-Spinner-icon cxd-Spinner-icon--default"
-                  />
-                </div>
                 <div
                   class="cxd-Form-item cxd-Form-item--normal"
                   data-amis-name="name"

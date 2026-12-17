@@ -253,7 +253,7 @@ exports[`EventAction:inputRange 1`] = `
                                   >
                                     <span
                                       class="string-value"
-                                      style="cursor: default;"
+                                      style="cursor: default; word-break: break-all;"
                                     >
                                       "
                                       值为0
@@ -261,6 +261,11 @@ exports[`EventAction:inputRange 1`] = `
                                     </span>
                                   </div>
                                 </div>
+                                <span
+                                  style="display: inline-block; color: rgb(102, 102, 102); font-size: 12px; margin-right: 4px; cursor: default;"
+                                >
+                                  ,
+                                </span>
                               </div>
                               <div
                                 class="variable-row"
@@ -302,7 +307,7 @@ exports[`EventAction:inputRange 1`] = `
                                   >
                                     <span
                                       class="string-value"
-                                      style="cursor: default;"
+                                      style="cursor: default; word-break: break-all;"
                                     >
                                       "
                                       触发了blur

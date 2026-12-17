@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import Sortable from 'sortablejs';
 import cloneDeep from 'lodash/cloneDeep';
 import {RendererProps} from 'amis-core';
@@ -156,7 +155,7 @@ export default class ColumnToggler<
 
   target: any;
   sortable?: Sortable;
-  dragRefDOM: HTMLElement;
+  dragRefDOM: HTMLUListElement | null = null;
 
   constructor(props: T) {
     super(props);
@@ -248,7 +247,11 @@ export default class ColumnToggler<
   }
 
   @autobind
-  dragRef(ref: any) {
+  dragRef(ref: HTMLUListElement | null) {
+    this.dragRefDOM = ref;
+    if (!ref) {
+      this.destroyDragging();
+    }
     const {enableSorting} = this.state;
     const {draggable} = this.props;
 
@@ -258,22 +261,19 @@ export default class ColumnToggler<
   }
 
   initDragging() {
-    const dom = findDOMNode(this) as HTMLElement;
+    if (!this.dragRefDOM || this.sortable) return;
     const ns = this.props.classPrefix;
 
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}ColumnToggler-modal-content`) as HTMLElement,
-      {
-        group: `ColumnToggler-modal-content`,
-        animation: 150,
-        handle: `.${ns}ColumnToggler-menuItem-dragBar`,
-        ghostClass: `${ns}ColumnToggler-menuItem--dragging`,
-        onEnd: (e: any) => {
-          if (e.newIndex === e.oldIndex) return;
-          this.moveColumn(e.oldIndex, e.newIndex);
-        }
+    this.sortable = new Sortable(this.dragRefDOM, {
+      group: `ColumnToggler-modal-content`,
+      animation: 150,
+      handle: `.${ns}ColumnToggler-menuItem-dragBar`,
+      ghostClass: `${ns}ColumnToggler-menuItem--dragging`,
+      onEnd: (e: any) => {
+        if (e.newIndex === e.oldIndex) return;
+        this.moveColumn(e.oldIndex, e.newIndex);
       }
-    );
+    });
   }
 
   destroyDragging() {

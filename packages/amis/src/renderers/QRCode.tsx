@@ -143,11 +143,10 @@ export default class QRCode extends React.Component<QRCodeProps, any> {
     mode: 'canvas'
   };
 
-  ref: React.RefObject<HTMLDivElement>;
+  ref = React.createRef<HTMLDivElement>();
 
   constructor(props: QRCodeProps) {
     super(props);
-    this.ref = React.createRef();
   }
 
   /**
@@ -304,9 +303,8 @@ export default class QRCode extends React.Component<QRCodeProps, any> {
 export class QRCodeRenderer extends QRCode {
   static contextType = ScopedContext;
 
-  constructor(props: QRCodeProps, context: IScopedContext) {
-    super(props);
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

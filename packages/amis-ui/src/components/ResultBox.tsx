@@ -19,7 +19,7 @@ export interface ResultBoxProps
   onChange?: (value: string) => void;
   onResultClick?: (e: React.MouseEvent<HTMLElement>) => void;
   result?: Array<any> | any;
-  itemRender: (value: any) => JSX.Element | string;
+  itemRender: (value: any) => React.JSX.Element | string;
   onResultChange?: (value: Array<any>) => void;
   onItemClick?: (item: Object) => void;
   onClear?: (e: React.MouseEvent<HTMLElement>) => void;
@@ -28,7 +28,7 @@ export interface ResultBoxProps
   hasDropDownArrow?: boolean;
   maxTagCount?: number;
   overflowTagPopover?: TooltipObject;
-  actions?: JSX.Element | JSX.Element[];
+  actions?: React.JSX.Element | React.JSX.Element[];
   showInvalidMatch?: boolean;
   popOverContainer?: any;
   showArrow?: boolean;
@@ -57,7 +57,7 @@ export class ResultBox extends React.Component<ResultBoxProps> {
     isFocused: false
   };
 
-  inputRef: React.RefObject<any> = React.createRef();
+  inputRef = React.createRef<any>();
 
   focus() {
     this.inputRef.current?.focus();
@@ -267,12 +267,14 @@ export class ResultBox extends React.Component<ResultBoxProps> {
       showArrow,
       popOverContainer,
       testIdBuilder,
+      elementRef,
       ...rest
     } = this.props;
     const isFocused = this.state.isFocused;
 
     return (
       <div
+        ref={elementRef}
         className={cx('ResultBox', className, {
           'is-focused': isFocused,
           'is-disabled': disabled,

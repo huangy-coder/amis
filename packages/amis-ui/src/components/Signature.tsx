@@ -15,7 +15,7 @@ import {
 } from 'amis-core';
 import SmoothSignature from 'smooth-signature';
 import Button from './Button';
-import {Icon} from '../index';
+import {Icon} from './icons';
 import Modal from './Modal';
 import Spinner from './Spinner';
 

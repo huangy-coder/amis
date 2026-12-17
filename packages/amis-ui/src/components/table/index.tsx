@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import find from 'lodash/find';
 import isEqual from 'lodash/isEqual';
 import debounce from 'lodash/debounce';
@@ -245,7 +244,7 @@ export class Table extends React.PureComponent<TableProps, TableState> {
 
   @autobind
   getPopOverContainer() {
-    return findDOMNode(this) as HTMLElement;
+    return this.tableDom.current!;
   }
 
   // 表头配置
@@ -264,12 +263,12 @@ export class Table extends React.PureComponent<TableProps, TableState> {
   resizeWidth: number;
   resizeIndex: number;
 
-  tableDom: React.RefObject<HTMLDivElement> = React.createRef();
-  tbodyDom: React.RefObject<HTMLTableSectionElement> = React.createRef();
-  contentDom: React.RefObject<HTMLDivElement> = React.createRef();
-  headerDom: React.RefObject<HTMLDivElement> = React.createRef();
-  footDom: React.RefObject<HTMLDivElement> = React.createRef();
-  containerDom: React.RefObject<HTMLDivElement> = React.createRef();
+  tableDom = React.createRef<HTMLDivElement>();
+  tbodyDom = React.createRef<HTMLTableSectionElement>();
+  contentDom = React.createRef<HTMLDivElement>();
+  headerDom = React.createRef<HTMLDivElement>();
+  footDom = React.createRef<HTMLDivElement>();
+  containerDom = React.createRef<HTMLDivElement>();
 
   toDispose: Array<() => void> = [];
   updateTableInfoLazy = debounce(this.updateTableInfo.bind(this), 250, {
@@ -308,7 +307,7 @@ export class Table extends React.PureComponent<TableProps, TableState> {
 
     this.updateStickyHeader();
 
-    const currentNode = findDOMNode(this) as HTMLElement;
+    const currentNode = this.tableDom.current!;
     if (this.props.autoFillHeight) {
       this.toDispose.push(
         resizeSensor(

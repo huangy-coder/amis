@@ -5,7 +5,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import {FormItem, Button, Overlay, PopOver, Icon, Switch} from 'amis';
 
@@ -169,8 +168,8 @@ export default class SwitchMore extends React.Component<
   }
 
   @autobind
-  overlayRef(ref: any) {
-    this.overlay = ref ? (findDOMNode(ref) as HTMLElement) : null;
+  overlayRef(ref: HTMLElement | null) {
+    this.overlay = ref;
   }
 
   @autobind
@@ -331,7 +330,7 @@ export default class SwitchMore extends React.Component<
           level="link"
           size="sm"
           className="action-btn"
-          ref={this.overlayRef}
+          elementRef={this.overlayRef}
           onClick={this.openPopover}
         >
           <Icon icon="pencil" className="icon" />

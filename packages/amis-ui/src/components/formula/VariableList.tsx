@@ -79,8 +79,8 @@ export interface VariableListProps extends ThemeProps, SpinnerExtraProps {
   data: Array<VariableItem>;
   selectMode?: 'list' | 'tree' | 'tabs';
   tabsMode?: TabsMode;
-  itemRender?: (option: Option, states: ItemRenderStates) => JSX.Element;
-  placeholderRender?: (props: any) => JSX.Element | null;
+  itemRender?: (option: Option, states: ItemRenderStates) => React.JSX.Element;
+  placeholderRender?: (props: any) => React.JSX.Element | null;
   onSelect?: (item: VariableItem) => void;
   selfVariableName?: string;
   expandTree?: boolean;
@@ -140,7 +140,7 @@ function VariableList(props: VariableListProps) {
   const itemRender =
     props.itemRender && typeof props.itemRender === 'function'
       ? props.itemRender
-      : (option: Option, states: ItemRenderStates): JSX.Element => {
+      : (option: Option, states: ItemRenderStates): React.JSX.Element => {
           return (
             <div key={states.index}>
               <div className={cx(`${classPrefix}-item`, itemClassName)}>
@@ -216,7 +216,9 @@ function VariableList(props: VariableListProps) {
                           tooltipTheme="dark"
                         >
                           <>
-                            <label onClick={onClick}>{option.label}</label>
+                            <label ref={ref} onClick={onClick}>
+                              {option.label}
+                            </label>
                             <Icon
                               onClick={onClick}
                               icon="ellipsis-v"

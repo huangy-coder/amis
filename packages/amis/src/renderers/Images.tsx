@@ -15,7 +15,8 @@ import Image, {ImageThumbProps, imagePlaceholder} from './Image';
 import {autobind, getPropValue} from 'amis-core';
 import {BaseSchema, AMISClassName, SchemaUrlPath} from '../Schema';
 import type {ImageToolbarAction} from './Image';
-import Transition, {
+import {SlideTransition} from './SlideTransition';
+import {
   ENTERED,
   ENTERING,
   EXITING,
@@ -252,7 +253,7 @@ export class ImagesField extends React.Component<ImagesProps, ImagesState> {
   gap = 5;
   evenReg = /^even-[1-9]\d*-[1-9]\d*$/;
 
-  wrapperRef: React.RefObject<HTMLDivElement> = React.createRef();
+  wrapperRef = React.createRef<HTMLDivElement>();
 
   // 根据当前索引和方向获取下一帧的索引
   @autobind
@@ -836,14 +837,12 @@ export class ImagesField extends React.Component<ImagesProps, ImagesState> {
               {displayMode === 'full' ? (
                 <div className={cx('Images-container')}>
                   {list.map((item: any, index: number) => (
-                    <Transition
+                    <SlideTransition
                       key={index}
                       in={index === currentIndex}
                       timeout={300}
-                      mountOnEnter
-                      unmountOnExit
                     >
-                      {(status: string) => {
+                      {(status, nodeRef) => {
                         if (status === ENTERING) {
                           this.wrapperRef.current?.childNodes.forEach(
                             (item: HTMLElement) => item.offsetHeight
@@ -879,6 +878,7 @@ export class ImagesField extends React.Component<ImagesProps, ImagesState> {
 
                         return (
                           <div
+                            ref={nodeRef}
                             className={cx('Images-item')}
                             style={{
                               position: 'absolute',
@@ -910,7 +910,7 @@ export class ImagesField extends React.Component<ImagesProps, ImagesState> {
                           </div>
                         );
                       }}
-                    </Transition>
+                    </SlideTransition>
                   ))}
                 </div>
               ) : (

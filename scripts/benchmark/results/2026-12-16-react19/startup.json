@@ -1,0 +1,161 @@
+{
+  "started": "2026-12-16T16:56:16.124Z",
+  "browser": "Chrome/159.0.8154.59",
+  "node": "v20.20.2",
+  "platform": "darwin-arm64",
+  "cpu": "Apple M5 Pro",
+  "network": {
+    "download": 1250000,
+    "upload": 625000,
+    "latency": 40
+  },
+  "rounds": 6,
+  "order": [
+    [
+      "baseline",
+      "current",
+      "lite"
+    ],
+    [
+      "baseline",
+      "lite",
+      "current"
+    ],
+    [
+      "lite",
+      "baseline",
+      "current"
+    ],
+    [
+      "lite",
+      "current",
+      "baseline"
+    ],
+    [
+      "current",
+      "lite",
+      "baseline"
+    ],
+    [
+      "current",
+      "baseline",
+      "lite"
+    ]
+  ],
+  "baseline": {
+    "sha256": "39f0869f14462c75d3e1299ef5789025a5efd2775b5e857130c0375fb1163eb7",
+    "files": {
+      "sdk.js": 619325,
+      "rest.js": 596916,
+      "sdk.css": 312740
+    },
+    "gzipBytes": 1528981,
+    "samples": [
+      {
+        "navigationMs": 1540.2,
+        "pageMountMs": 639.2
+      },
+      {
+        "navigationMs": 1541,
+        "pageMountMs": 642.4
+      },
+      {
+        "navigationMs": 1535.4,
+        "pageMountMs": 633.8
+      },
+      {
+        "navigationMs": 1525.6,
+        "pageMountMs": 631.9
+      },
+      {
+        "navigationMs": 1535.7,
+        "pageMountMs": 638.8
+      },
+      {
+        "navigationMs": 1538.3,
+        "pageMountMs": 639.7
+      }
+    ],
+    "summary": {
+      "navigationMs": 1535.7,
+      "pageMountMs": 638.8
+    }
+  },
+  "current": {
+    "sha256": "100b429ba7525fe89678b92a010954d49443b16cb87562f793e7724462c0da7d",
+    "files": {
+      "sdk.js": 562164,
+      "rest.js": 112299,
+      "sdk.css": 312826
+    },
+    "gzipBytes": 987289,
+    "samples": [
+      {
+        "navigationMs": 1090.6,
+        "pageMountMs": 232.7
+      },
+      {
+        "navigationMs": 1082.9,
+        "pageMountMs": 230.2
+      },
+      {
+        "navigationMs": 1083.1,
+        "pageMountMs": 228.5
+      },
+      {
+        "navigationMs": 1085.7,
+        "pageMountMs": 230.3
+      },
+      {
+        "navigationMs": 1085.1,
+        "pageMountMs": 229.3
+      },
+      {
+        "navigationMs": 1065.7,
+        "pageMountMs": 223.4
+      }
+    ],
+    "summary": {
+      "navigationMs": 1083.1,
+      "pageMountMs": 229.3
+    }
+  },
+  "lite": {
+    "sha256": "9927807155bb248a42c5ed43a8dae9a48b41687898094c9e2842b676991d2f78",
+    "files": {
+      "sdk-lite.js": 674704,
+      "sdk.css": 312826
+    },
+    "gzipBytes": 987530,
+    "samples": [
+      {
+        "navigationMs": 1038.7,
+        "pageMountMs": 85.6
+      },
+      {
+        "navigationMs": 1040.3,
+        "pageMountMs": 87
+      },
+      {
+        "navigationMs": 1034.8,
+        "pageMountMs": 86.5
+      },
+      {
+        "navigationMs": 1015,
+        "pageMountMs": 83.1
+      },
+      {
+        "navigationMs": 1039,
+        "pageMountMs": 86.6
+      },
+      {
+        "navigationMs": 1034.6,
+        "pageMountMs": 86.8
+      }
+    ],
+    "summary": {
+      "navigationMs": 1034.8,
+      "pageMountMs": 86.5
+    }
+  }
+}

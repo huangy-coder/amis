@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, cleanup, fireEvent, waitFor} from '@testing-library/react';
+import {act, render, cleanup, fireEvent, waitFor} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender} from '../../../src';
 import {makeEnv, wait} from '../../helper';
@@ -8,6 +8,90 @@ import {clearStoresCache} from '../../../src';
 afterEach(() => {
   cleanup();
   clearStoresCache();
+});
+
+const projectOptions = {
+  type: 'form',
+  body: [
+    {
+      type: 'input-text',
+      name: 'department',
+      value: 'A',
+      changeImmediately: true
+    },
+    {
+      type: 'radios',
+      name: 'project',
+      source: '/projects?department=${department}'
+    }
+  ]
+};
+
+const response = (data: object) => ({
+  status: 200,
+  data: {status: 0, msg: '', data}
+});
+const projects = (value: string) =>
+  response({options: [{label: 'Project ' + value, value}]});
+
+test.each([false, true])(
+  'StrictMode loads options once using initialized data (initApi=%s)',
+  async remote => {
+    const urls: string[] = [];
+    const {findByText} = render(
+      <React.StrictMode>
+        {amisRender(
+          {...projectOptions, initApi: remote ? '/init' : undefined},
+          {},
+          makeEnv({
+            fetcher: async ({url}) => {
+              urls.push(url);
+              if (url === '/init') return response({department: 'B'});
+              return projects(url.split('=')[1]);
+            }
+          })
+        )}
+      </React.StrictMode>
+    );
+    const department = remote ? 'B' : 'A';
+    await findByText('Project ' + department);
+    expect(urls).toEqual([
+      ...(remote ? ['/init'] : []),
+      '/projects?department=' + department
+    ]);
+  }
+);
+
+test('a late options response cannot overwrite a more recent department', async () => {
+  let finishB: (result: ReturnType<typeof projects>) => void;
+  const {container, findByText, queryByText} = render(
+    amisRender(
+      projectOptions,
+      {},
+      makeEnv({
+        fetcher: async ({url}) => {
+          const department = url.split('=')[1];
+          if (department === 'B') {
+            return new Promise<ReturnType<typeof projects>>(resolve => {
+              finishB = resolve;
+            });
+          }
+          return projects(department);
+        }
+      })
+    )
+  );
+  await findByText('Project A');
+  const input = container.querySelector('input[name=department]')!;
+  fireEvent.change(input, {target: {value: 'B'}});
+  await waitFor(() => expect(finishB).toBeDefined());
+  fireEvent.change(input, {target: {value: 'C'}});
+  await findByText('Project C');
+  await act(async () => {
+    finishB(projects('B'));
+  });
+  expect(queryByText('Project B')).toBeNull();
+  expect(queryByText('Project C')).toBeInTheDocument();
 });
 
 test('options:linkage', async () => {

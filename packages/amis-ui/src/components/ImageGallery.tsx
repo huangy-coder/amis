@@ -389,8 +389,8 @@ export class ImageGallery extends React.Component<
               data-tooltip={__(action.label)}
               data-position="top"
             >
-              {React.isValidElement(action.icon) ? (
-                React.cloneElement(action.icon as React.ReactElement, {
+              {React.isValidElement<{className?: string}>(action.icon) ? (
+                React.cloneElement(action.icon, {
                   className: cx('icon', action.iconClassName)
                 })
               ) : (

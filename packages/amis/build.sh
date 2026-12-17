@@ -8,7 +8,7 @@ rm -rf lib
 rm -rf output
 
 echo "===rollup build==="
-NODE_ENV=production ../../node_modules/.bin/rollup -c
+NODE_ENV=production ../../node_modules/.bin/rollup -c --bundleConfigAsCjs
 
 # 从 amis-ui 中复制 css
 mkdir -p lib/themes
@@ -20,8 +20,12 @@ cp ../../node_modules/amis-ui/lib/themes/default.css lib/themes/default.css
 cp ../../node_modules/amis-ui/lib/helper.css lib/helper.css
 
 # 生成 sdk
+# fis3 -c 清理全局缓存会干扰同机并行的 React 18 / 19 构建。
+export FIS_TEMP_DIR="${FIS_TEMP_DIR:-$PWD/../../node_modules/.cache/amis-sdk}"
 echo "===fis sdk==="
 rm -rf sdk && ../../node_modules/.bin/fis3 release publish-sdk -c -f ../../fis-conf.js
+
+node ../../scripts/build-sdk-entries.mjs sdk
 
 cp -r ../../node_modules/monaco-editor/min/vs/base/browser sdk/thirds/monaco-editor/min/vs/base
 

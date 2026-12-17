@@ -115,7 +115,7 @@ export interface HBoxProps extends RendererProps, AMISHBoxSchema {
     key: number,
     length: number,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export default class HBox extends React.Component<HBoxProps, object> {

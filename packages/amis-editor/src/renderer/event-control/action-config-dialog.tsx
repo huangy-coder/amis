@@ -39,7 +39,7 @@ interface ActionDialogProp {
     region: string,
     node: SchemaNode,
     props?: PlainObject
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
   subscribeSchemaSubmit: (
     fn: (schema: any, value: any, id: string, diff?: any) => any,

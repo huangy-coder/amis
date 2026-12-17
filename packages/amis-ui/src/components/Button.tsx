@@ -15,6 +15,7 @@ export interface ButtonProps
   id?: string;
   className?: string;
   style?: any;
+  elementRef?: React.Ref<HTMLElement>;
   href?: string;
   title?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -92,6 +93,7 @@ export class Button extends React.Component<ButtonProps> {
 
     return (
       <Comp
+        ref={this.props.elementRef}
         type={Comp === 'input' || Comp === 'button' ? type : undefined}
         {...pickEventsProps(rest)}
         onClick={

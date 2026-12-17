@@ -210,7 +210,7 @@ export default class TooltipWrapper extends React.Component<
       id
     } = this.props;
     const Comp =
-      (wrapperComponent as keyof JSX.IntrinsicElements) ||
+      (wrapperComponent as keyof React.JSX.IntrinsicElements) ||
       (inline ? 'span' : 'div');
 
     return (

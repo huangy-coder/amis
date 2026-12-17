@@ -214,7 +214,7 @@ export function HeadCellSearchDropDown({
                 data: data,
                 onSubmit: handleSubmit,
                 onAction: handleAction
-              }) as JSX.Element
+              }) as React.JSX.Element
             }
           </PopOver>
         </Overlay>

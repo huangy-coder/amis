@@ -5,7 +5,13 @@
 
 import React from 'react';
 import Draggable from 'react-draggable';
-import {localeable, LocaleProps, themeable, ThemeProps} from 'amis-core';
+import {
+  DomRef,
+  localeable,
+  LocaleProps,
+  themeable,
+  ThemeProps
+} from 'amis-core';
 
 import type {
   DraggableEvent,
@@ -38,11 +44,24 @@ export interface DndContainerProps extends LocaleProps, ThemeProps {
   draggable?: boolean;
   /** 默认设置容器内部为'user-select:none', 可以设置true关闭 */
   enableUserSelect?: boolean;
-  nodeRef?: React.RefObject<HTMLElement>;
+  nodeRef?: React.RefObject<HTMLElement | null>;
   children?: React.ReactElement<any>;
   onStart?: (event: DraggableEvent, data: DraggableData) => void | false;
   onDrag?: (event: DraggableEvent, data: DraggableData) => void | false;
   onStop?: (event: DraggableEvent, data: DraggableData) => void | false;
+}
+
+function DragTarget({
+  host,
+  element,
+  ...props
+}: {
+  host: DomRef;
+  element: React.ReactElement<any>;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return host.wrap(React.cloneElement(element, props));
 }
 
 const DndContainer: React.FC<DndContainerProps> = (
@@ -52,7 +71,7 @@ const DndContainer: React.FC<DndContainerProps> = (
     className,
     classnames: cx,
     children,
-    axis,
+    axis = 'both',
     position,
     defaultPosition,
     bounds,
@@ -60,14 +79,16 @@ const DndContainer: React.FC<DndContainerProps> = (
     handle,
     cancel,
     draggable,
-    scale,
-    enableUserSelect,
+    scale = 1,
+    enableUserSelect = false,
     nodeRef,
     onDrag,
     onStart,
     onStop
   } = props;
 
+  const host = React.useMemo(() => new DomRef(), []);
+  if (!children) return null;
   return (
     <Draggable
       axis={axis}
@@ -80,7 +101,7 @@ const DndContainer: React.FC<DndContainerProps> = (
       disabled={!draggable}
       scale={scale}
       enableUserSelectHack={!enableUserSelect}
-      nodeRef={nodeRef}
+      nodeRef={nodeRef ?? host}
       defaultClassName={cx(className)}
       defaultClassNameDragging={cx('DndContainer--dragging')}
       defaultClassNameDragged={cx('DndContainer--dragged')}
@@ -88,15 +109,18 @@ const DndContainer: React.FC<DndContainerProps> = (
       onDrag={onDrag}
       onStop={onStop}
     >
-      {children}
+      {nodeRef ? (
+        children
+      ) : (
+        <DragTarget
+          host={host}
+          element={children}
+          className={children.props.className}
+          style={children.props.style}
+        />
+      )}
     </Draggable>
   );
-};
-
-DndContainer.defaultProps = {
-  axis: 'both',
-  scale: 1,
-  enableUserSelect: false
 };
 
 export default localeable(themeable(DndContainer));

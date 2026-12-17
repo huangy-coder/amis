@@ -130,7 +130,7 @@ export class Log extends React.Component<LogProps, LogState> {
 
   autoScroll: boolean = false;
 
-  logRef: React.RefObject<HTMLDivElement>;
+  logRef = React.createRef<HTMLDivElement>();
 
   state: LogState = {
     lastLine: '',
@@ -144,7 +144,6 @@ export class Log extends React.Component<LogProps, LogState> {
 
   constructor(props: LogProps) {
     super(props);
-    this.logRef = React.createRef();
     this.autoScroll = props.autoScroll || false;
     this.pauseOrResumeScrolling = this.pauseOrResumeScrolling.bind(this);
   }

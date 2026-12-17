@@ -17,7 +17,23 @@ import {EvaluatorOptions, FilterContext, FilterMap, FunctionMap} from './types';
 import {FormulaEvalError} from './error';
 
 export class Evaluator {
-  readonly filters: FilterMap;
+  // 注册过滤器时会替换 defaultFilters。保留创建时的快照，避免每个表达式
+  // 都复制整张表。外部访问可修改的 filters 时再创建实例独有的副本。
+  private readonly registeredFilters = Evaluator.defaultFilters;
+  private localFilters?: FilterMap;
+  get filters(): FilterMap {
+    return (
+      this.localFilters || (this.localFilters = {...this.registeredFilters})
+    );
+  }
+
+  protected getFilter(name: string) {
+    const filters = this.localFilters || this.registeredFilters;
+    return Object.prototype.hasOwnProperty.call(filters, name)
+      ? filters[name]
+      : undefined;
+  }
+
   readonly functions: FunctionMap = {};
   readonly context: {
     [propName: string]: any;
@@ -52,11 +68,9 @@ export class Evaluator {
       varname === '&' ? context : context?.[varname]
     );
 
-    this.filters = {
-      ...Evaluator.defaultFilters,
-      ...this.filters,
-      ...options?.filters
-    };
+    if (options?.filters) {
+      this.localFilters = {...this.registeredFilters, ...options.filters};
+    }
     this.functions = {
       ...Evaluator.defaultFunctions,
       ...this.functions,
@@ -67,9 +81,10 @@ export class Evaluator {
   // 主入口
   evalute(ast: any) {
     if (ast && ast.type) {
-      const name = (ast.type as string).replace(/(?:_|\-)(\w)/g, (_, l) =>
-        l.toUpperCase()
-      );
+      const type = ast.type as string;
+      const name = /[_-]/.test(type)
+        ? type.replace(/[_-](\w)/g, (_, l) => l.toUpperCase())
+        : type;
       const fn = this.functions[name] || (this as any)[name];
       if (!fn) {
         throw new Error(`${ast.type} unkown.`);
@@ -114,7 +129,7 @@ export class Evaluator {
 
     while (filters.length) {
       const filter = filters.shift()!;
-      const fn = this.filters[filter.name];
+      const fn = this.getFilter(filter.name);
       if (!fn) {
         throw new Error(`filter \`${filter.name}\` not exists.`);
       }
@@ -528,10 +543,7 @@ export class Evaluator {
   funcCall(this: any, ast: {identifier: string; args: Array<any>}) {
     const fnName = `fn${ast.identifier}`;
     const fn =
-      this.functions[fnName] ||
-      this[fnName] ||
-      (this.filters.hasOwnProperty(ast.identifier) &&
-        this.filters[ast.identifier]);
+      this.functions[fnName] || this[fnName] || this.getFilter(ast.identifier);
 
     if (!fn) {
       throw new FormulaEvalError(`${ast.identifier}函数没有定义`);

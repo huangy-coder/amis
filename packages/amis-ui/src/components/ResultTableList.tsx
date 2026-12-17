@@ -35,7 +35,7 @@ export interface ResultTableSelectionProps extends BaseSelectionProps {
     option: Option,
     colIndex: number,
     rowIndex: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export interface ResultTableSelectionState {

@@ -17,7 +17,7 @@ export interface SchemaVariableListProps extends LocaleProps, ThemeProps {
   value?: string;
   onSelect?: (value: string, schema: JSONSchema) => void;
   selectMode?: 'list' | 'tree' | 'tabs';
-  placeholderRender?: (props: any) => JSX.Element | null;
+  placeholderRender?: (props: any) => React.JSX.Element | null;
   beforeBuildVariables?: (dataSchema: DataSchema) => void;
 }
 

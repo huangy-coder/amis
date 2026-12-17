@@ -65,7 +65,7 @@ export class InputGroupControlPlugin extends BasePlugin {
       label: '内容区',
       preferTag: '内容区',
       renderMethod: 'render',
-      matchRegion: (elem: JSX.Element) => !!elem
+      matchRegion: (elem: React.JSX.Element) => !!elem
     }
   ];
 

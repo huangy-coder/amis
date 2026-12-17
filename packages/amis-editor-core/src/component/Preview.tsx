@@ -21,9 +21,8 @@ import {ErrorRenderer} from './base/ErrorRenderer';
 import {isAlive} from 'mobx-state-tree';
 import {findTree} from 'amis-core';
 import BackTop from './base/BackTop';
-import {reaction} from 'mobx';
 import type {RendererConfig} from 'amis-core';
-import IFramePreview from './IFramePreview';
+import IFramePreview, {previewSession} from './IFramePreview';
 import {SchemaRenderer} from './SchemaRenderer';
 
 export interface PreviewProps {
@@ -56,10 +55,15 @@ export interface PreviewState {
   ready?: boolean;
 }
 
+// 关闭编辑器后可能在同一轮内以相同的业务会话名重新打开。
+const sessionUsers = new Map<string, number>();
+
 @observer
 export default class Preview extends Component<PreviewProps> {
   currentDom = React.createRef<HTMLDivElement>();
-  dialogReaction: any;
+  private clearTimer?: ReturnType<typeof setTimeout>;
+  private sessions = new Set<string>();
+  private viewFrame?: number;
   env: RenderOptions = {
     ...this.props.manager.env,
     notify: (type, msg, conf) => {
@@ -79,7 +83,22 @@ export default class Preview extends Component<PreviewProps> {
 
   doingSelection = false;
 
+  private get session() {
+    return this.props.amisEnv?.session ?? this.env.session;
+  }
+
+  private trackSession() {
+    const {editable, isMobile} = this.props;
+    const key = previewSession(this.session, editable, !!isMobile);
+    if (this.sessions.has(key)) return;
+    this.sessions.add(key);
+    sessionUsers.set(key, (sessionUsers.get(key) ?? 0) + 1);
+  }
+
   componentDidMount() {
+    clearTimeout(this.clearTimer);
+    this.trackSession();
+    this.watchHighlights(this.props.store);
     const currentDom = this.currentDom.current!;
     currentDom.addEventListener('mouseleave', this.handleMouseLeave);
     currentDom.addEventListener('mousemove', this.handleMouseMove);
@@ -92,6 +111,12 @@ export default class Preview extends Component<PreviewProps> {
   }
 
   componentWillUnmount() {
+    if (this.viewFrame !== undefined) {
+      cancelAnimationFrame(this.viewFrame);
+      this.viewFrame = undefined;
+    }
+    this.unReaction?.();
+    this.props.manager.off('after-update', this.handlePreviewViewChange);
     if (this.currentDom.current) {
       const currentDom = this.currentDom.current!;
       currentDom.removeEventListener('mouseleave', this.handleMouseLeave);
@@ -101,11 +126,21 @@ export default class Preview extends Component<PreviewProps> {
       currentDom.removeEventListener('mouseover', this.handeMouseOver);
       currentDom.removeEventListener('mousedown', this.handeMouseDown);
       currentDom.removeEventListener('submit', this.handleSubmit);
-      this.props.manager.off('after-update', this.handlePreviewViewChange);
-      this.dialogReaction?.();
     }
 
-    setTimeout(() => clearStoresCache([this.env.session!]), 500);
+    // 设计/预览和桌面/移动使用不同会话。等子树卸载完成再清理。
+    this.clearTimer = setTimeout(() => {
+      this.sessions.forEach(key => {
+        const remaining = sessionUsers.get(key)! - 1;
+        if (remaining) {
+          sessionUsers.set(key, remaining);
+        } else {
+          sessionUsers.delete(key);
+          clearStoresCache(key);
+        }
+      });
+      this.sessions.clear();
+    }, 0);
   }
 
   unSensor?: () => void;
@@ -168,45 +203,43 @@ export default class Preview extends Component<PreviewProps> {
     }
   }
 
-  // 优化这块
-  readonly unReaction: () => void = reactionWithOldValue(
-    () => [this.getHighlightNodes(), this.props.store.activeId],
-    ([ids]: [Array<string>], oldValue: [Array<string>]) => {
-      const store = this.props.store;
-      // requestAnimationFrame(() => {
-      //   this.calculateHighlightBox(ids);
-      // });
-      store.activeHighlightNodes(ids);
-      let oldIds = oldValue?.[0];
+  private unReaction?: () => void;
 
-      if (Array.isArray(oldIds)) {
-        oldIds = oldIds.filter(id => !~ids.indexOf(id));
-        store.deActiveHighlightNodes(oldIds);
-        // store.resetHighlightBox(oldIds);
-      }
+  componentDidUpdate(previous: PreviewProps) {
+    this.trackSession();
+    if (previous.store !== this.props.store) {
+      this.watchHighlights(this.props.store);
     }
-  );
+  }
 
-  @autobind
-  handlePreviewViewChange() {
-    if (this.layer && this.scrollLayer) {
-      requestAnimationFrame(() => {
-        if (!this.layer) {
-          return;
+  private watchHighlights(store: EditorStoreType) {
+    this.unReaction?.();
+    this.unReaction = reactionWithOldValue(
+      () => [this.getHighlightNodes(store), store.activeId],
+      ([ids]: [string[]], oldValue: [string[]]) => {
+        store.activeHighlightNodes(ids);
+        const oldIds = oldValue?.[0];
+        if (oldIds) {
+          store.deActiveHighlightNodes(oldIds.filter(id => !ids.includes(id)));
         }
-        this.layer!.style.cssText += `transform: translate(0, -${
-          this.scrollLayer!.scrollTop
-        }px);`;
-      });
-    }
-
-    requestAnimationFrame(() =>
-      this.calculateHighlightBox(this.getHighlightNodes())
+      }
     );
   }
 
-  getHighlightNodes() {
-    const store = this.props.store;
+  @autobind
+  handlePreviewViewChange() {
+    if (this.viewFrame !== undefined) return;
+    this.viewFrame = requestAnimationFrame(() => {
+      this.viewFrame = undefined;
+      if (!this.layer || !isAlive(this.props.store)) return;
+      if (this.scrollLayer) {
+        this.layer.style.transform = `translate(0, -${this.scrollLayer.scrollTop}px)`;
+      }
+      this.calculateHighlightBox(this.getHighlightNodes());
+    });
+  }
+
+  getHighlightNodes(store = this.props.store) {
     return store.highlightNodes.map(item => item.id);
   }
 
@@ -389,7 +422,7 @@ export default class Preview extends Component<PreviewProps> {
         // 如果已经进入了内联模式
         // 不要再切选中了
         setTimeout(() => {
-          store.activeElement || store.setActiveId(nodeId);
+          if (isAlive(store) && !store.activeElement) store.setActiveId(nodeId);
         }, 350);
       }
     }
@@ -658,7 +691,8 @@ export default class Preview extends Component<PreviewProps> {
 
     const env = {
       ...this.env,
-      ...amisEnv
+      ...amisEnv,
+      session: this.session
     };
 
     return (
@@ -793,7 +827,8 @@ export interface SmartPreviewProps {
 }
 @observer
 class SmartPreview extends React.Component<SmartPreviewProps> {
-  dialogMountRef: React.RefObject<HTMLDivElement> = React.createRef();
+  dialogMountRef = React.createRef<HTMLDivElement>();
+  private focusTimer?: ReturnType<typeof setTimeout>;
 
   componentDidMount() {
     const store = this.props.store;
@@ -801,8 +836,9 @@ class SmartPreview extends React.Component<SmartPreviewProps> {
     if (this.props.autoFocus) {
       // 一般弹框动画差不多 350ms
       // 延时 350ms，在弹框中展示编辑器效果要好点。
-      setTimeout(() => {
-        if (isAlive(store)) {
+      this.focusTimer = setTimeout(() => {
+        // 动画期间用户可能已切换选中项，不能覆盖正在编辑的属性。
+        if (isAlive(store) && !store.activeId && !store.selections.length) {
           const first = findTree(
             store.outline,
             item => !item.isRegion && item.clickable
@@ -820,6 +856,10 @@ class SmartPreview extends React.Component<SmartPreviewProps> {
     } else {
       this.props.manager.buildRenderersAndPanels();
     }
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this.focusTimer);
   }
 
   componentDidUpdate(prevProps: SmartPreviewProps) {
@@ -861,9 +901,7 @@ class SmartPreview extends React.Component<SmartPreviewProps> {
           },
           {
             ...env,
-            session: `${env.session}-${
-              editable ? 'edit' : 'preview'
-            }-smart-preview`,
+            session: previewSession(env.session, editable, false),
             SchemaRenderer: editable ? SchemaRenderer : undefined,
             enableAMISDebug: !editable
           }

@@ -8,27 +8,21 @@ To build your own backend system with amis, you can refer to this: https://githu
 
 ## Quick start
 
-```
-# Install project npm dependencies.
-npm i --legacy-peer-deps
+Run these commands from the repository root with the Node.js version in `.nvmrc`.
 
-# Start compiling and output the code to the webroot directory of the service you just opened.
-npm run dev
-
-# Open the fis3 service, please visit http://127.0.0.1:8888/examples/pages/simple.
+```sh
+npm ci
+npm ci --prefix packages/office-viewer
 npm start
 ```
 
+Open [the example page](http://127.0.0.1:8888/examples/pages/simple).
+
 ## Testing
 
-```bash
-#Installation dependency
-npm i --legacy-peer-deps
-
-#Executing test cases
-npm test
-
-# View test case coverage
+```sh
+npm run build
+npm test --workspace amis
 npm run coverage
 ```
 

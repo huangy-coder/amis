@@ -59,7 +59,7 @@ export interface IFrameProps
 }
 
 export default class IFrame extends React.Component<IFrameProps, object> {
-  IFrameRef: React.RefObject<HTMLIFrameElement> = React.createRef();
+  IFrameRef = React.createRef<HTMLIFrameElement>();
   static propsList: Array<string> = ['src', 'className'];
   static defaultProps: Partial<IFrameProps> = {
     className: '',
@@ -314,11 +314,10 @@ export default class IFrame extends React.Component<IFrameProps, object> {
 export class IFrameRenderer extends IFrame {
   static contextType = ScopedContext;
 
-  constructor(props: IFrameProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

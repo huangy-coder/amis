@@ -8,28 +8,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        node-version: [20.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Use Node.js ${{ matrix.node-version }}
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: '.nvmrc'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: npm install
+      - name: Install locked dependencies
         env:
           NODE_OPTIONS: '--max-old-space-size=8192'
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
-          npm i --legacy-peer-deps
-          cd packages/office-viewer
-          npm i --legacy-peer-deps
-          cd ../../
+          npm ci
+          npm ci --prefix packages/office-viewer
+          npm ls --all > /dev/null
+          npm ls --prefix packages/office-viewer --all > /dev/null
       - name: build amis-formula
         run: |
           npm run build --workspace amis-formula
@@ -45,17 +41,27 @@ jobs:
       - name: check schema.json
         run: |
           cp ./packages/amis/schema.json .
+      - name: build amis-theme-editor-helper
+        run: npm run build --workspace amis-theme-editor-helper
       - name: build amis-editor-core
         run: |
           npm run build --workspace amis-editor-core
       - name: build amis-editor
         run: |
           npm run build --workspace amis-editor
+      - name: Check SDK chunks, gzip budgets and editor plugins
+        run: npm run check:bundles
+      - name: Exercise forms, custom renderers and editor plugins in Chrome
+        run: npm run test:business
+      - name: Check the packed libraries in a React 19 host without Fragment refs
+        run: npm run test:business:consumer -- --react 19.2.9
       - name: typescript check
         env:
           NODE_OPTIONS: '--max-old-space-size=8192'
         run: |
           npm run typecheck
+          npm run typecheck:consumer
+          npm run typecheck --prefix packages/office-viewer
       - name: test
         run: |
           npm test --workspaces
@@ -63,3 +69,48 @@ jobs:
           npm test
           cd ../../
           sh deploy-gh-pages.sh
+
+  react-18:
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=8192'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Use React 18 in this checkout only
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const versions = {
+            react: '18.3.1',
+            'react-dom': '18.3.1',
+            '@types/react': '18.3.33',
+            '@types/react-dom': '18.3.7'
+          };
+          for (const dir of ['.', ...require('./package.json').workspaces]) {
+            const file = dir + '/package.json';
+            const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const [name, version] of Object.entries(versions)) {
+              if (pkg.devDependencies?.[name]) pkg.devDependencies[name] = version;
+            }
+            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
+          }
+          NODE
+          npm install --package-lock-only --ignore-scripts
+          npm ci
+          npm ci --prefix packages/office-viewer
+          npm ls --all > /dev/null
+          npm ls --prefix packages/office-viewer --all > /dev/null
+      - name: Check React 18 build, types and behavior
+        run: |
+          npm run build
+          npm run typecheck
+          npm run typecheck:consumer
+          npm run check:bundles
+          npm run test:business
+          npm test --workspaces -- --ci --maxWorkers=4

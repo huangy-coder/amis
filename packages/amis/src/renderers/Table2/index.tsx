@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {reaction} from 'mobx';
 import {isAlive} from 'mobx-state-tree';
 import cloneDeep from 'lodash/cloneDeep';
@@ -495,6 +494,7 @@ export interface Table2Props extends RendererProps, SpinnerExtraProps {
 }
 
 export default class Table2 extends React.Component<Table2Props, object> {
+  private rootElementRef = React.createRef<HTMLDivElement>();
   static contextType = ScopedContext;
 
   static propsList: Array<string> = [
@@ -543,11 +543,8 @@ export default class Table2 extends React.Component<Table2Props, object> {
     lazyRenderAfter: 100
   };
 
-  constructor(props: Table2Props, context: IScopedContext) {
+  constructor(props: Table2Props) {
     super(props);
-
-    const scoped = context;
-    scoped.registerComponent(this);
 
     const {
       store,
@@ -572,6 +569,12 @@ export default class Table2 extends React.Component<Table2Props, object> {
     this.columns = this.buildColumns(store.filteredColumns, [], []);
     this.rowSelection = this.buildRowSelection();
     this.expandable = this.buildExpandable();
+  }
+
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
+    scoped.registerComponent(this);
+    const {store} = this.props;
     this.reactions.push(
       reaction(
         () => store.currentSelectedRowKeys.join(','),
@@ -604,7 +607,7 @@ export default class Table2 extends React.Component<Table2Props, object> {
   componentWillUnmount() {
     const scoped = this.context as IScopedContext;
     scoped.unRegisterComponent(this);
-    this.reactions && this.reactions.forEach(reaction => reaction());
+    this.reactions.splice(0).forEach(dispose => dispose());
   }
 
   syncSelected() {
@@ -797,7 +800,7 @@ export default class Table2 extends React.Component<Table2Props, object> {
 
   @autobind
   getPopOverContainer() {
-    return findDOMNode(this);
+    return this.rootElementRef.current;
   }
 
   @autobind
@@ -2183,6 +2186,7 @@ export default class Table2 extends React.Component<Table2Props, object> {
 
     return (
       <div
+        ref={this.rootElementRef}
         className={cx(
           'Table-render-wrapper',
           setThemeClassName({

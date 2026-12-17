@@ -5,7 +5,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from '../utils/findDomCompat';
 import {ClassNamesFn, themeable} from '../theme';
 import {autobind, camel, preventDefault, TestIdBuilder} from '../utils';
 import {SubPopoverDisplayedID} from './Overlay';
@@ -55,12 +54,12 @@ export class PopOver extends React.PureComponent<PopOverProps, PopOverState> {
   };
 
   parent: HTMLElement;
-  wrapperRef: React.RefObject<HTMLDivElement> = React.createRef();
+  wrapperRef = React.createRef<HTMLDivElement>();
   isRootClosed = false;
 
   componentDidMount() {
     this.mayUpdateOffset();
-    const dom = findDOMNode(this) as HTMLElement;
+    const dom = this.wrapperRef.current!;
     this.parent = dom.parentNode as HTMLElement;
     this.parent.classList.add('has-popover');
 
@@ -170,14 +169,11 @@ export class PopOver extends React.PureComponent<PopOverProps, PopOverState> {
     if (getOffset && typeof getOffset === 'function') {
       const {placement, positionTop: y, positionLeft: x} = this.props;
 
-      offset = getOffset(
-        (findDOMNode(this) as HTMLElement).getBoundingClientRect(),
-        {
-          x,
-          y,
-          placement
-        }
-      );
+      offset = getOffset(this.wrapperRef.current!.getBoundingClientRect(), {
+        x,
+        y,
+        placement
+      });
     } else {
       offset = getOffset as Offset;
     }

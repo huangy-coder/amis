@@ -323,6 +323,7 @@ export class PagePlugin extends BasePlugin {
         },
         {
           title: '外观',
+          mountOnEnter: true,
           className: 'p-none',
           body: [
             getSchemaTpl('collapseGroup', [
@@ -390,6 +391,7 @@ export class PagePlugin extends BasePlugin {
         },
         {
           title: '事件',
+          mountOnEnter: true,
           className: 'p-none',
           body: [
             getSchemaTpl('eventControl', {

@@ -162,7 +162,7 @@ interface TreeSelectorProps extends ThemeProps, LocaleProps, SpinnerExtraProps {
   onExpandTree?: (nodePathArr: any[]) => void;
   draggable?: boolean;
   onMove?: (dropInfo: IDropInfo) => void;
-  itemRender?: (option: Option, states: ItemRenderStates) => JSX.Element;
+  itemRender?: (option: Option, states: ItemRenderStates) => React.JSX.Element;
   // 是否允许全选
   checkAll?: boolean;
   // 全选按钮文案
@@ -173,7 +173,7 @@ interface TreeSelectorProps extends ThemeProps, LocaleProps, SpinnerExtraProps {
   /**
    * 节点操作栏区域
    */
-  itemActionsRender?: (item: Option, states: any) => JSX.Element;
+  itemActionsRender?: (item: Option, states: any) => React.JSX.Element;
 
   testIdBuilder?: TestIdBuilder;
   actionClassName?: string;
@@ -888,7 +888,10 @@ export class TreeSelector extends React.Component<
       ? value.toISOString()
       : JSON.stringify(value);
   }
-  renderInput(prfix: JSX.Element | null = null, testIdBuilder?: TestIdBuilder) {
+  renderInput(
+    prfix: React.JSX.Element | null = null,
+    testIdBuilder?: TestIdBuilder
+  ) {
     const {
       classnames: cx,
       mobileUI,
@@ -1308,7 +1311,7 @@ export class TreeSelector extends React.Component<
       `item-${item[valueField] || item[labelField] || index}`
     );
 
-    const checkbox: JSX.Element | null = multiple ? (
+    const checkbox: React.JSX.Element | null = multiple ? (
       <Checkbox
         size="sm"
         disabled={disabled}

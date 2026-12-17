@@ -106,7 +106,7 @@ export interface Grid2DProps
     key: number,
     length: number,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 // Grid 布局默认的这个命名方式和其它 CSS 差异太大，所以我们使用更类似其它 CSS 的命名

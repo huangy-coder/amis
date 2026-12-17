@@ -13,7 +13,7 @@ export function withRootStore<
     }
   >
 >(ComposedComponent: T) {
-  type OuterProps = JSX.LibraryManagedAttributes<
+  type OuterProps = React.JSX.LibraryManagedAttributes<
     T,
     Omit<React.ComponentProps<T>, 'rootStore'>
   >;
@@ -50,7 +50,7 @@ export function withRootStore<
 
         return (
           <ComposedComponent
-            {...(this.props as JSX.LibraryManagedAttributes<
+            {...(this.props as React.JSX.LibraryManagedAttributes<
               T,
               React.ComponentProps<T>
             > as any)}

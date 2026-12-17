@@ -237,7 +237,11 @@ export interface TabsProps
   activeKey?: string | number;
   defaultKey?: string | number;
   location?: any;
-  tabRender?: (tab: TabSchema, props: TabsProps, index: number) => JSX.Element;
+  tabRender?: (
+    tab: TabSchema,
+    props: TabsProps,
+    index: number
+  ) => React.JSX.Element;
 }
 
 interface TabSource extends TabSchema {
@@ -263,7 +267,11 @@ export default class Tabs extends React.Component<TabsProps, TabsState> {
     unmountOnExit: false
   };
 
-  renderTab?: (tab: TabSchema, props: TabsProps, index: number) => JSX.Element;
+  renderTab?: (
+    tab: TabSchema,
+    props: TabsProps,
+    index: number
+  ) => React.JSX.Element;
   activeKey: any;
   newTabDefaultId: number = 3;
 
@@ -875,15 +883,15 @@ export default class Tabs extends React.Component<TabsProps, TabsState> {
     const mode = tabsMode || dMode;
     let mountOnEnter = this.props.mountOnEnter;
 
-    // 如果在form下面，其他tabs默认需要渲染出来
-    // 否则在其他 tab 下面的必填项检测不到
+    // 表单默认挂载所有选项卡，用于校验隐藏的必填项。无校验依赖的
+    // 面板可单独指定 tab.mountOnEnter 延迟挂载。
     if (formStore) {
       mountOnEnter = false;
     }
 
     const {localTabs: tabs, isFromSource} = this.state;
-    let children: Array<JSX.Element | null> = [];
-    let childrenCustomStyle: Array<JSX.Element | null> = [];
+    let children: Array<React.JSX.Element | null> = [];
+    let childrenCustomStyle: Array<React.JSX.Element | null> = [];
 
     // 是否从 source 数据中生成
     if (isFromSource) {
@@ -907,7 +915,7 @@ export default class Tabs extends React.Component<TabsProps, TabsState> {
             }
             swipeable={swipeable}
             mobileUI={mobileUI}
-            mountOnEnter={mountOnEnter}
+            mountOnEnter={tab.mountOnEnter ?? mountOnEnter}
             unmountOnExit={
               typeof tab.reload === 'boolean'
                 ? tab.reload
@@ -985,7 +993,7 @@ export default class Tabs extends React.Component<TabsProps, TabsState> {
             }
             swipeable={swipeable}
             mobileUI={mobileUI}
-            mountOnEnter={mountOnEnter}
+            mountOnEnter={tab.mountOnEnter ?? mountOnEnter}
             unmountOnExit={
               typeof tab.reload === 'boolean'
                 ? tab.reload
@@ -1167,11 +1175,10 @@ export default class Tabs extends React.Component<TabsProps, TabsState> {
 export class TabsRenderer extends Tabs {
   static contextType = ScopedContext;
 
-  constructor(props: TabsProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

@@ -1,4 +1,5 @@
 import React from 'react';
+import ExcelJS from 'exceljs';
 import {render, fireEvent, waitFor} from '@testing-library/react';
 import {render as amisRender} from '../../../src';
 import {makeEnv} from '../../helper';
@@ -76,12 +77,38 @@ class MockDataTransfer {
 // @ts-ignore
 global.DataTransfer = MockDataTransfer;
 
-// Mock Excel file data
-const mockExcelFile = new File(
-  [new ArrayBuffer(10)], // Mock binary data
-  'test.xlsx',
-  {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
-);
+let mockExcelFile: File;
+
+beforeAll(async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Students');
+  sheet.addRows([
+    ['name', 'score'],
+    ['Alice', 90]
+  ]);
+  mockExcelFile = new File(
+    [new Uint8Array(await workbook.xlsx.writeBuffer())],
+    'test.xlsx',
+    {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }
+  );
+});
+
+// A dropzone exists before the FileReader and lazy import have finished.
+async function waitForParsedFile(container: HTMLElement) {
+  await waitFor(() => {
+    expect(container.querySelector('.cxd-ExcelControl')).toHaveTextContent(
+      'test.xlsx'
+    );
+    expect(
+      container.querySelector('.cxd-ExcelControl-progressInfo')
+    ).toBeNull();
+    expect(
+      container.querySelector('.cxd-ExcelControl-itemInfo.is-invalid')
+    ).toBeNull();
+  });
+}
 
 // Helper function to simulate file upload
 const simulateFileUpload = (input: HTMLInputElement, files: File[]) => {
@@ -137,16 +164,7 @@ describe('Renderer:InputExcel', () => {
 
     // Simulate file upload
     simulateFileUpload(fileInput, [mockExcelFile]);
-
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
+    await waitForParsedFile(container);
   });
 
   test('Renderer:InputExcel with maxLength', async () => {
@@ -175,16 +193,7 @@ describe('Renderer:InputExcel', () => {
 
     // Upload first file
     simulateFileUpload(input, [mockExcelFile]);
-
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
+    await waitForParsedFile(container);
   });
 
   test('Renderer:InputExcel file removal', async () => {
@@ -209,39 +218,14 @@ describe('Renderer:InputExcel', () => {
     }
 
     simulateFileUpload(input, [mockExcelFile]);
+    await waitForParsedFile(container);
 
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
-
-    // 获取删除按钮 (必须指定multiple: true才会显示)
     const removeBtn = container.querySelector('.cxd-ExcelControl-clear');
-    if (removeBtn) {
-      // 如果找到删除按钮, 则点击它
-      fireEvent.click(removeBtn);
-    } else {
-      // 如果没有删除按钮 (单文件模式), 直接通过onChange触发清空
-      render(
-        amisRender({
-          type: 'form',
-          body: [
-            {
-              type: 'input-excel',
-              name: 'excel',
-              label: 'Excel',
-              value: ''
-            }
-          ],
-          title: '表单'
-        })
-      );
-    }
+    expect(removeBtn).toBeInTheDocument();
+    fireEvent.click(removeBtn!);
+    await waitFor(() =>
+      expect(container.querySelector('.cxd-ExcelControl-list')).toBeNull()
+    );
 
     // 验证上传区域继续存在
     expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
@@ -272,16 +256,7 @@ describe('Renderer:InputExcel', () => {
     }
 
     simulateFileUpload(input, [mockExcelFile]);
-
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
+    await waitForParsedFile(container);
   });
 
   test('Renderer:InputExcel disabled state', async () => {
@@ -413,17 +388,7 @@ describe('Renderer:InputExcel', () => {
 
     // Simulate file upload
     simulateFileUpload(input, [mockExcelFile]);
-
-    // Wait for file to be processed
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
+    await waitForParsedFile(container);
   });
 
   test('Renderer:InputExcel with parseImage=true', async () => {
@@ -452,17 +417,7 @@ describe('Renderer:InputExcel', () => {
 
     // Simulate file upload
     simulateFileUpload(input, [mockExcelFile]);
-
-    // Wait for file to be processed
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
+    await waitForParsedFile(container);
 
   });
 
@@ -487,27 +442,10 @@ describe('Renderer:InputExcel', () => {
     }
 
     simulateFileUpload(input, [mockExcelFile]);
+    await waitForParsedFile(container);
 
-    await waitFor(() => {
-      // 对于单文件模式，.cxd-ExcelControl-list 元素不存在，检查任何显示
-      if (container.querySelector('.cxd-ExcelControl-list')) {
-        expect(container.querySelector('.cxd-ExcelControl-list')).toBeInTheDocument();
-      } else {
-        // 单文件模式只检查上传区域存在
-        expect(container.querySelector('.cxd-ExcelControl-dropzone')).toBeInTheDocument();
-      }
-    });
-
-    // 验证是否达到最大上传数量限制
-    await waitFor(() => {
-      const dropzone = container.querySelector('.cxd-ExcelControl-dropzone');
-      // 在多文件模式, 上传区域应该禁用
-      if (dropzone?.classList.contains('is-disabled')) {
-        expect(dropzone?.classList.contains('is-disabled')).toBeTruthy();
-      } else {
-        // 允许单文件模式下不添加 is-disabled 类
-        expect(dropzone).toBeInTheDocument();
-      }
-    });
+    expect(container.querySelector('.cxd-ExcelControl-dropzone')).toHaveClass(
+      'is-disabled'
+    );
   });
 });

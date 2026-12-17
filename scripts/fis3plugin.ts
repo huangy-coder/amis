@@ -1,5 +1,5 @@
 import MagicString from 'magic-string';
-import {createFilter} from 'rollup-pluginutils';
+import {createFilter} from '@rollup/pluginutils';
 import type {Plugin} from 'vite';
 
 export default function fis3replace(

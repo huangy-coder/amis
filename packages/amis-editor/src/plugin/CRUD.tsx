@@ -2371,7 +2371,7 @@ export class CRUDPlugin extends BasePlugin {
     const render = props.render;
     const bulkActions = props.bulkActions;
     const itemActions = props.itemActions;
-    const doms: Array<JSX.Element> = [];
+    const doms: Array<React.JSX.Element> = [];
 
     if (Array.isArray(bulkActions) && bulkActions.length) {
       doms.push(

@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {
   ConditionBuilderFields,
   ConditionBuilderFuncs,
@@ -58,6 +57,7 @@ export interface ConditionItemProps extends ThemeProps, LocaleProps {
 }
 
 export class ConditionItem extends React.Component<ConditionItemProps> {
+  private rootElementRef = React.createRef<HTMLDivElement>();
   @autobind
   handleLeftFieldSelect(field: any) {
     const value = {...this.props.value};
@@ -235,7 +235,9 @@ export class ConditionItem extends React.Component<ConditionItemProps> {
         <PopOverContainer
           mobileUI={mobileUI}
           disabled={!!(value?.op && operators.length < 2)}
-          popOverContainer={popOverContainer || (() => findDOMNode(this))}
+          popOverContainer={
+            popOverContainer || (() => this.rootElementRef.current)
+          }
           popOverRender={({onClose}) => (
             <GroupedSelection
               onClick={onClose}
@@ -255,7 +257,7 @@ export class ConditionItem extends React.Component<ConditionItemProps> {
                   'CBGroup-operatorInput',
                   isOpened ? 'is-active' : ''
                 )}
-                ref={ref}
+                elementRef={ref}
                 allowInput={false}
                 result={
                   options.find(option => option.value === value.op)?.label ||
@@ -468,7 +470,7 @@ export class ConditionItem extends React.Component<ConditionItemProps> {
     const {classnames: cx} = this.props;
 
     return (
-      <div className={cx('CBItem')}>
+      <div ref={this.rootElementRef} className={cx('CBItem')}>
         {this.renderLeft()}
         {this.renderOperator()}
         {this.renderRight()}

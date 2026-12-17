@@ -3,7 +3,7 @@
  * @description 金刚位宫格导航 参考react-vant
  */
 
-import React, {useMemo} from 'react';
+import React from 'react';
 import {ClassName, ClassNamesFn} from 'amis-core';
 import {Badge, BadgeProps} from './Badge';
 
@@ -69,6 +69,7 @@ export const GridNavItem: React.FC<GridNavItemProps & InternalProps> = ({
   style,
   ...props
 }) => {
+  'use memo';
   const {index = 0, parent} = props;
   if (!parent) {
     if (process.env.NODE_ENV !== 'production') {
@@ -80,42 +81,28 @@ export const GridNavItem: React.FC<GridNavItemProps & InternalProps> = ({
     return null;
   }
 
-  const rootStyle = useMemo(() => {
-    const {square, gutter, columnNum = 4} = parent;
-    const percent = `${100 / +columnNum}%`;
-    const internalStyle: React.CSSProperties = {
-      ...style,
-      flexBasis: percent
-    };
-
-    if (square) {
-      internalStyle.paddingTop = percent;
-    } else if (gutter) {
-      const gutterValue = addUnit(gutter);
-      internalStyle.paddingRight = gutterValue;
-
-      if (index >= columnNum) {
-        internalStyle.marginTop = gutterValue;
-      }
-    }
-
-    return internalStyle;
-  }, [parent.style, parent.gutter, parent.columnNum]);
-
-  const contentStyle = useMemo(() => {
-    const {square, gutter} = parent;
-
-    if (square && gutter) {
-      const gutterValue = addUnit(gutter);
-      return {
-        ...props.contentStyle,
-        right: gutterValue,
-        bottom: gutterValue,
-        height: 'auto'
-      };
-    }
-    return props.contentStyle;
-  }, [parent.gutter, parent.columnNum, props.contentStyle]);
+  const {
+    center,
+    border,
+    square,
+    gutter,
+    reverse,
+    direction,
+    columnNum = 4
+  } = parent;
+  const percent = `${100 / +columnNum}%`;
+  const rootStyle: React.CSSProperties = {...style, flexBasis: percent};
+  const spacing = addUnit(gutter);
+  if (square) {
+    rootStyle.paddingTop = percent;
+  } else if (gutter) {
+    rootStyle.paddingRight = spacing;
+    if (index >= columnNum) rootStyle.marginTop = spacing;
+  }
+  const contentStyle =
+    square && gutter
+      ? {...props.contentStyle, right: spacing, bottom: spacing, height: 'auto'}
+      : props.contentStyle;
 
   const renderIcon = () => {
     const ratio = parent.iconRatio || 60;
@@ -165,18 +152,19 @@ export const GridNavItem: React.FC<GridNavItemProps & InternalProps> = ({
     );
   };
 
-  const {center, border, square, gutter, reverse, direction} = parent;
-
   const prefix = 'GridNavItem-content';
-  const classes = cx(`${prefix} ${props.contentClassName || ''}`, {
-    [`${prefix}--${direction}`]: !!direction,
-    [`${prefix}--center`]: center,
-    [`${prefix}--square`]: square,
-    [`${prefix}--reverse`]: reverse,
-    [`${prefix}--clickable`]: !!props.onClick,
-    [`${prefix}--surround`]: border && gutter,
-    [`${prefix}--border u-hairline`]: border
-  });
+  const classes = cx(
+    `${prefix} ${props.contentClassName || ''}`,
+    direction && `${prefix}--${direction}`,
+    {
+      'GridNavItem-content--center': center,
+      'GridNavItem-content--square': square,
+      'GridNavItem-content--reverse': reverse,
+      'GridNavItem-content--clickable': !!props.onClick,
+      'GridNavItem-content--surround': border && gutter,
+      'GridNavItem-content--border u-hairline': border
+    }
+  );
 
   return (
     <div
@@ -201,8 +189,21 @@ const GridNav: React.FC<GridNavProps> = ({
   classnames: cx,
   itemClassName,
   style,
-  ...props
+  direction = 'vertical',
+  center = true,
+  border = true,
+  columnNum = 4,
+  ...other
 }) => {
+  'use memo';
+  const props = {
+    direction,
+    center,
+    border,
+    columnNum,
+    classnames: cx,
+    ...other
+  };
   return (
     <div
       style={{paddingLeft: addUnit(props.gutter), ...style}}
@@ -211,8 +212,8 @@ const GridNav: React.FC<GridNavProps> = ({
       })}
     >
       {React.Children.toArray(children)
-        .filter(Boolean)
-        .map((child: React.ReactElement, index: number) =>
+        .filter(React.isValidElement<GridNavItemProps & InternalProps>)
+        .map((child, index) =>
           React.cloneElement(child, {
             index,
             parent: props,
@@ -222,13 +223,6 @@ const GridNav: React.FC<GridNavProps> = ({
         )}
     </div>
   );
-};
-
-GridNav.defaultProps = {
-  direction: 'vertical',
-  center: true,
-  border: true,
-  columnNum: 4
 };
 
 export default GridNav;

@@ -49,12 +49,12 @@ interface MappingIgnoreMap {
 // Action 基础接口
 export interface RendererAction {
   // 运行这个 Action，每个类型的 Action 都只有一个实例，run 函数是个可重入的函数
-  run: (
+  run(
     action: ListenerAction,
     renderer: ListenerContext,
     event: RendererEvent<any>,
     mergeData?: any // 有些Action内部需要通过上下文数据处理专有逻辑，这里的数据是事件数据+渲染器数据
-  ) => Promise<RendererEvent<any> | void>;
+  ): Promise<RendererEvent<any> | void>;
 }
 
 // 存储 Action 和类型的映射关系，用于后续查找

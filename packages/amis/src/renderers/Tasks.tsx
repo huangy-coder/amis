@@ -465,11 +465,10 @@ export default class Task extends React.Component<TaskProps, TaskState> {
 export class TaskRenderer extends Task {
   static contextType = ScopedContext;
 
-  constructor(props: TaskProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

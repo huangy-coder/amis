@@ -26,8 +26,8 @@ interface LinkItemProps {
 export interface Navigation {
   label: string;
   children?: Array<LinkItem>;
-  prefix?: JSX.Element;
-  affix?: JSX.Element;
+  prefix?: React.JSX.Element;
+  affix?: React.JSX.Element;
   className?: string;
   [propName: string]: any;
 }
@@ -231,7 +231,7 @@ export class AsideNav extends React.Component<AsideNavProps, AsideNavState> {
       }
 
       if (navigation.prefix) {
-        const prefix: JSX.Element =
+        const prefix: React.JSX.Element =
           typeof navigation.prefix === 'function'
             ? (navigation.prefix as any)(this.props)
             : navigation.prefix;
@@ -259,7 +259,7 @@ export class AsideNav extends React.Component<AsideNavProps, AsideNavState> {
       });
 
       if (navigation.affix) {
-        const affix: JSX.Element =
+        const affix: React.JSX.Element =
           typeof navigation.affix === 'function'
             ? (navigation.affix as any)(this.props)
             : navigation.affix;

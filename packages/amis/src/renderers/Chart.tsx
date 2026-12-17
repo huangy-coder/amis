@@ -235,7 +235,7 @@ export class Chart extends React.Component<ChartProps> {
   pending?: object;
   pendingCtx?: any;
   timer: ReturnType<typeof setTimeout>;
-  mounted: boolean;
+  mounted = false;
   reloadCancel?: Function;
   onChartMount?: ((chart: any, echarts: any) => void) | undefined;
 
@@ -248,12 +248,12 @@ export class Chart extends React.Component<ChartProps> {
     this.handleClick = this.handleClick.bind(this);
     this.dispatchEvent = this.dispatchEvent.bind(this);
     this.loadChartMapData = this.loadChartMapData.bind(this);
-    this.mounted = true;
 
     props.config && this.renderChart(props.config);
   }
 
   async componentDidMount() {
+    this.mounted = true;
     const {api, data, initFetch, source, dispatchEvent} = this.props;
 
     const rendererEvent = await dispatchEvent('init', data, this);
@@ -725,11 +725,10 @@ export class Chart extends React.Component<ChartProps> {
 export class ChartRenderer extends Chart {
   static contextType = ScopedContext;
 
-  constructor(props: ChartProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

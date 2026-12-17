@@ -140,6 +140,54 @@ test('factory:registerRenderer', () => {
   unRegisterRenderer(renderer);
 });
 
+test('renderChild keeps sibling overrides separate and refreshes inherited props', () => {
+  const type = 'test-child-props';
+  const child = {
+    children: (props: any) => (
+      <span>
+        {[props.shared, props.data.value, props.ownerOnly, props.id].join('/')}
+      </span>
+    )
+  };
+  class Parent extends React.Component<RendererProps> {
+    static propsList = ['ownerOnly'];
+
+    render() {
+      const {render} = this.props;
+      return (
+        <>
+          {render('first', child, {shared: 'override', data: {value: 'one'}})}
+          {render('second', child)}
+        </>
+      );
+    }
+  }
+  const renderer = registerRenderer({type, component: Parent});
+  const view = (shared: string) =>
+    amisRender({
+      children: (props: RendererProps) =>
+        props.render(
+          'parent',
+          {type},
+          {
+            shared,
+            data: {value: 'two'},
+            ownerOnly: 'private',
+            id: 'parent'
+          }
+        )
+    });
+  try {
+    const {getByText, rerender} = render(view('before'));
+    expect(getByText('override/one//')).toBeInTheDocument();
+    expect(getByText('before/two//')).toBeInTheDocument();
+    rerender(view('after'));
+    expect(getByText('after/two//')).toBeInTheDocument();
+  } finally {
+    unRegisterRenderer(renderer);
+  }
+});
+
 // test('factory:definitions', async () => {
 //   const {container, getByText} = render(
 //     amisRender(

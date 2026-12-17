@@ -87,7 +87,10 @@ export interface ComboProps<T = any>
     LocaleProps,
     Omit<FormFieldProps, 'children' | 'errors' | 'hasError' | 'className'>,
     UseFieldArrayProps {
-  itemRender: (methods: UseFormReturn, index: number) => JSX.Element | null;
+  itemRender: (
+    methods: UseFormReturn,
+    index: number
+  ) => React.JSX.Element | null;
   control: Control<any>;
   fieldClassName?: string;
 
@@ -180,11 +183,11 @@ export function Combo({
   }
 
   finalRules.validate = React.useCallback(
-    async (items: Array<any>) => {
+    async (items: Array<any>, formValues: Record<string, unknown>) => {
       const map = subForms.current;
 
       if (typeof rules?.validate === 'function') {
-        const result = await rules.validate(items);
+        const result = await rules.validate(items, formValues);
         if (result) {
           return result;
         }
@@ -316,7 +319,10 @@ export function Combo({
 export interface ComboItemProps {
   value: any;
   control: Control<any>;
-  itemRender: (methods: UseFormReturn, index: number) => JSX.Element | null;
+  itemRender: (
+    methods: UseFormReturn,
+    index: number
+  ) => React.JSX.Element | null;
   update: (index: number, data: Record<string, any>) => void;
   index: number;
   translate: TranslateFn;

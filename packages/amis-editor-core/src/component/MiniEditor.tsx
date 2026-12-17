@@ -1,5 +1,5 @@
 import React from 'react';
-import Editor, {EditorProps} from './Editor';
+import Editor from './Editor';
 import cx from 'classnames';
 import Preview from './Preview';
 import {SubEditor} from './SubEditor';
@@ -8,13 +8,14 @@ import {autobind} from '../util';
 import {BaseEventContext, BasicPanelItem, PluginEvent} from '../plugin';
 
 export default class MiniEditor extends Editor {
-  constructor(props: EditorProps) {
-    super(props);
+  componentDidMount() {
+    super.componentDidMount();
     this.manager.on('build-panels', this.buildPanels);
   }
 
   componentWillUnmount() {
     this.manager.off('build-panels', this.buildPanels);
+    super.componentWillUnmount();
   }
 
   @autobind
@@ -29,11 +30,16 @@ export default class MiniEditor extends Editor {
   }
 
   render() {
+    if (!this.manager) return null;
     const {preview, className, theme, data, isMobile, autoFocus, previewProps} =
       this.props;
+    const amisEnv = this.props.amisEnv ?? previewProps?.amisEnv;
 
     return (
       <div
+        ref={this.mainRef}
+        onPointerDownCapture={this.activate}
+        onFocusCapture={this.activate}
         className={cx(
           'ae-Editor',
           {
@@ -46,6 +52,7 @@ export default class MiniEditor extends Editor {
           <div className="ae-Main">
             <Preview
               {...previewProps}
+              amisEnv={amisEnv}
               isMobile={isMobile}
               editable={!preview}
               store={this.store}
@@ -58,7 +65,12 @@ export default class MiniEditor extends Editor {
           </div>
         </div>
 
-        <SubEditor store={this.store} manager={this.manager} theme={theme} />
+        <SubEditor
+          store={this.store}
+          manager={this.manager}
+          theme={theme}
+          amisEnv={amisEnv}
+        />
         <ScaffoldModal
           store={this.store}
           manager={this.manager}

@@ -1,124 +1,85 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Renderer:Page 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-headerRow"
+          class="cxd-Page-headerRow"
         >
           <div
-            className="cxd-Page-header"
+            class="cxd-Page-header"
           >
             <h2
-              className="cxd-Page-title"
+              class="cxd-Page-title"
             >
               <span
-                className="cxd-TplField fr-view"
-                onClick={[Function]}
-                onMouseEnter={[Function]}
-                onMouseLeave={[Function]}
+                class="cxd-TplField fr-view"
               >
-                <span
-                  dangerouslySetInnerHTML={
-                    {
-                      "__html": "This is Title",
-                    }
-                  }
-                />
+                <span>
+                  This is Title
+                </span>
               </span>
               <div
-                className="cxd-Remark cxd-Remark--warning"
-                onBlur={[Function]}
-                onFocus={[Function]}
-                onMouseOut={[Function]}
-                onMouseOver={[Function]}
+                class="cxd-Remark cxd-Remark--warning"
               >
                 <span
-                  className="cxd-Remark-icon"
+                  class="cxd-Remark-icon"
                 >
                   <icon-mock
-                    className="icon-question-mark"
+                    classname="icon-question-mark"
                     icon="question-mark"
                   />
                 </span>
               </div>
             </h2>
             <small
-              className="cxd-Page-subTitle"
+              class="cxd-Page-subTitle"
             >
               <span
-                className="cxd-TplField fr-view"
-                onClick={[Function]}
-                onMouseEnter={[Function]}
-                onMouseLeave={[Function]}
+                class="cxd-TplField fr-view"
               >
-                <span
-                  dangerouslySetInnerHTML={
-                    {
-                      "__html": "This is SubTitle",
-                    }
-                  }
-                />
+                <span>
+                  This is SubTitle
+                </span>
               </span>
             </small>
           </div>
           <div
-            className="cxd-Page-toolbar"
+            class="cxd-Page-toolbar"
           >
             <span
-              className="cxd-TplField fr-view"
-              onClick={[Function]}
-              onMouseEnter={[Function]}
-              onMouseLeave={[Function]}
+              class="cxd-TplField fr-view"
             >
-              <span
-                dangerouslySetInnerHTML={
-                  {
-                    "__html": "This is toolbar",
-                  }
-                }
-              />
+              <span>
+                This is toolbar
+              </span>
             </span>
           </div>
         </div>
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "This is body",
-                }
-              }
-            />
+            <span>
+              This is body
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page classNames 1`] = `
@@ -1008,89 +969,61 @@ exports[`Renderer:Page initApi error show Message 1`] = `
 `;
 
 exports[`Renderer:Page initApi reFetch when condition changes 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 1",
-                }
-              }
-            />
+            <span>
+              The variable value is 1
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page initApi reFetch when condition changes 2`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 2",
-                }
-              }
-            />
+            <span>
+              The variable value is 2
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page initApi reload by Dialog action 1`] = `
@@ -1942,173 +1875,117 @@ exports[`Renderer:Page initApi silentPolling 2`] = `
 `;
 
 exports[`Renderer:Page initData 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 1",
-                }
-              }
-            />
+            <span>
+              The variable value is 1
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page initFetchOn trigger initApi fetch when condition becomes ture 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 6",
-                }
-              }
-            />
+            <span>
+              The variable value is 6
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page location query 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 5",
-                }
-              }
-            />
+            <span>
+              The variable value is 5
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:Page location query 2`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
           <span
-            className="cxd-Spinner-mark"
-          />
-          <span
-            className="cxd-TplField fr-view"
-            onClick={[Function]}
-            onMouseEnter={[Function]}
-            onMouseLeave={[Function]}
+            class="cxd-TplField fr-view"
           >
-            <span
-              dangerouslySetInnerHTML={
-                {
-                  "__html": "The variable value is 6",
-                }
-              }
-            />
+            <span>
+              The variable value is 6
+            </span>
           </span>
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;

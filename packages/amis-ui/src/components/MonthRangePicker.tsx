@@ -6,7 +6,6 @@
 
 import React from 'react';
 import moment from 'moment';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import {Icon} from './icons';
 import {Overlay} from 'amis-core';
@@ -86,7 +85,7 @@ export class MonthRangePicker extends React.Component<
   popover: any;
   input?: HTMLInputElement;
 
-  dom: React.RefObject<HTMLDivElement>;
+  dom = React.createRef<HTMLDivElement>();
   nextMonth = moment().add(1, 'year').startOf('month');
 
   constructor(props: MonthRangePickerProps) {
@@ -102,7 +101,6 @@ export class MonthRangePicker extends React.Component<
     this.checkEndIsValidDate = this.checkEndIsValidDate.bind(this);
     this.confirm = this.confirm.bind(this);
     this.clearValue = this.clearValue.bind(this);
-    this.dom = React.createRef();
     this.handleClick = this.handleClick.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
     this.handlePopOverClick = this.handlePopOverClick.bind(this);
@@ -706,7 +704,7 @@ export class MonthRangePicker extends React.Component<
             <Overlay
               target={() => this.dom.current}
               onHide={this.close}
-              container={popOverContainer || (() => findDOMNode(this))}
+              container={popOverContainer || (() => this.dom.current)}
               rootClose={false}
               placement={overlayPlacement}
               show

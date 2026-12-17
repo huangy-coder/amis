@@ -8,12 +8,17 @@ import {RegionWrapper} from './RegionWrapper';
 import find from 'lodash/find';
 import {ContainerWrapper} from './ContainerWrapper';
 import {observer} from 'mobx-react';
+import {untracked} from 'mobx';
 import {EditorNodeContext, EditorNodeType} from '../store/node';
 import {EditorManager} from '../manager';
 import flatten from 'lodash/flatten';
-import {render as reactRender, unmountComponentAtNode} from 'react-dom';
 import {autobind, JSONGetById, JSONUpdate, appTranslate} from '../util';
-import {ErrorBoundary, LazyComponent} from 'amis-core';
+import {
+  ErrorBoundary,
+  LazyComponent,
+  releaseStore,
+  retainStore
+} from 'amis-core';
 import {CommonConfigWrapper} from './CommonConfigWrapper';
 import type {Schema} from 'amis';
 import type {DataScope} from 'amis-core';
@@ -22,6 +27,10 @@ import type {SchemaCollection} from 'amis';
 import {SchemaForm} from './base/SchemaForm';
 import memoize from 'lodash/memoize';
 import {FormConfigWrapper} from './FormConfigWrapper';
+
+// 切换移动/桌面视图时，新实例可能先于旧实例的延迟清理挂载。
+// 同一数据域的最后一个使用者卸载时才移除它，不接管插件创建的数据域。
+const scopeUsers = new WeakMap<DataScope, number>();
 
 // 创建 Node Store 并构建成树
 export function makeWrapper(
@@ -44,9 +53,9 @@ export function makeWrapper(
     ]);
     static contextType = EditorNodeContext;
     editorNode?: EditorNodeType;
-    scopeId?: string;
+    private scope?: DataScope;
 
-    UNSAFE_componentWillMount() {
+    private initNode() {
       const parent: EditorNodeType = (this.context as any) || store.root;
       if (!info.id) {
         return;
@@ -63,16 +72,15 @@ export function makeWrapper(
         dialogTitle: info.dialogTitle,
         dialogType: info.dialogType,
         info,
-        getData: () => this.props.data
+        getData: () => untracked(() => this.props.data)
       });
 
       this.editorNode!.setRendererConfig(rendererConfig);
 
       // 查找父数据域，将当前组件数据域追加上去，使其形成父子关系
-      if (
-        (rendererConfig.storeType || info.isListComponent) &&
-        !manager.dataSchema.hasScope(`${info.id}-${info.type}`)
-      ) {
+      if (!rendererConfig.storeType && !info.isListComponent) return;
+      const scopeId = `${info.id}-${info.type}`;
+      if (!manager.dataSchema.hasScope(scopeId)) {
         let from = parent;
         let closestScope: DataScope | undefined = undefined;
         while (from && !closestScope) {
@@ -94,8 +102,8 @@ export function makeWrapper(
           throw new Error('程序错误');
         }
 
-        this.scopeId = `${info.id}-${info.type}`;
-        manager.dataSchema.addScope([], this.scopeId);
+        manager.dataSchema.addScope([], scopeId);
+        scopeUsers.set(manager.dataSchema.current, 0);
         if (info.name) {
           const nodeSchema = manager.store.getNodeById(info.id)?.schema;
           const tag = appTranslate(nodeSchema?.title ?? nodeSchema?.name);
@@ -105,6 +113,21 @@ export function makeWrapper(
           manager.dataSchema.current.group = '组件上下文';
         }
       }
+      const scope = manager.dataSchema.getScope(scopeId);
+      const count = scopeUsers.get(scope);
+      if (count !== undefined) {
+        this.scope = scope;
+        scopeUsers.set(scope, count + 1);
+      }
+    }
+
+    componentDidMount() {
+      // 注册会通知其他面板。等父节点提交后再创建它的子树。
+      if (info.id && !this.editorNode) {
+        this.initNode();
+        this.forceUpdate();
+      }
+      if (this.editorNode) retainStore(this.editorNode);
     }
 
     componentDidUpdate(prevProps: Props) {
@@ -123,14 +146,23 @@ export function makeWrapper(
     }
 
     componentWillUnmount() {
-      if (this.editorNode && isAlive(this.editorNode)) {
-        const parent: EditorNodeType = (this.context as any) || store.root;
-        parent.removeChild(this.editorNode);
-      }
-
-      if (this.scopeId) {
-        manager.dataSchema.removeScope(this.scopeId);
-      }
+      const node = this.editorNode;
+      if (!node) return;
+      const parent: EditorNodeType = (this.context as any) || store.root;
+      releaseStore(node, () => {
+        if (isAlive(node) && isAlive(parent)) parent.removeChild(node);
+        const scope = this.scope;
+        if (!scope) return;
+        const remaining = scopeUsers.get(scope)! - 1;
+        if (remaining) {
+          scopeUsers.set(scope, remaining);
+        } else {
+          scopeUsers.delete(scope);
+          if (manager.dataSchema.getScope(scope.id) === scope) {
+            manager.dataSchema.removeScope(scope);
+          }
+        }
+      });
     }
 
     @autobind
@@ -142,12 +174,12 @@ export function makeWrapper(
 
       if (ref && !ref.props) {
         Object.defineProperty(ref, 'props', {
-          get: () => this.props
+          get: () => untracked(() => this.props)
         });
       } else if (!ref && raw) {
         ref = {};
         Object.defineProperty(ref, 'props', {
-          get: () => this.props
+          get: () => untracked(() => this.props)
         });
       }
 
@@ -163,7 +195,7 @@ export function makeWrapper(
      */
     @autobind
     renderChild(region: string, node: Schema, props: any) {
-      const {render} = this.props; // render: amis渲染器
+      const render = untracked(() => this.props.render);
 
       // $$id 变化，渲染器最好也变化
       if (node?.$$id) {
@@ -175,6 +207,7 @@ export function makeWrapper(
     }
 
     render() {
+      if (info.id && !this.editorNode) return null;
       const {$$id, ...rest} = this.props;
 
       /*
@@ -444,8 +477,8 @@ export function hackIn(
 }
 
 function getMatchedRegion(
-  component: JSX.Element,
-  dom: JSX.Element,
+  component: React.JSX.Element,
+  dom: React.JSX.Element,
   regions: Array<RegionConfig>
 ): [RegionConfig | undefined, number] {
   let index = -1;
@@ -454,7 +487,7 @@ function getMatchedRegion(
   regions.some((item, i) => {
     /*
      正常直接在覆盖的方法外面包裹一次 Region 即可，但是有时候其实并不是正则的容器，
-     有时候可能时返回的 JSX.Element 里面的 Element。
+     有时候可能时返回的 React.JSX.Element 里面的 Element。
      所以有时候还得配置 matchRegion 这样的属性，来告诉 hack 逻辑应该包裹到哪块。
      还有个 insertPosition 也是相关的配置。
      */
@@ -470,12 +503,12 @@ function getMatchedRegion(
 }
 
 function insertRegion(
-  component: JSX.Element,
-  dom: JSX.Element,
+  component: React.JSX.Element,
+  dom: React.JSX.Element,
   regions: Array<RegionConfig>,
   info: RendererInfo,
   manager: EditorManager
-): JSX.Element {
+): React.JSX.Element {
   // 如果没有开启这些区域的内容修改功能，则跳过插入逻辑
   if (info.memberImmutable === true) {
     return dom;
@@ -597,8 +630,8 @@ function insertRegion(
 }
 
 export function mapReactElement(
-  dom: JSX.Element,
-  iterator: (dom: JSX.Element, index?: number) => JSX.Element,
+  dom: React.JSX.Element,
+  iterator: (dom: React.JSX.Element, index?: number) => React.JSX.Element,
   index?: number
 ) {
   if (!React.isValidElement(dom)) {

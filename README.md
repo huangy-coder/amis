@@ -29,17 +29,20 @@
 
 前端低代码框架，通过 JSON 配置就能生成各种后台页面，极大减少开发成本，甚至可以不需要了解前端。
 
+当前源码默认使用 React 19.3.1，组件库同时支持 React 18.3.1。升级现有应用或自定义渲染器时，请先看[迁移说明和性能对比](scripts/benchmark/react19.md)。
+
 ## 开发指南
 
 以下是参与开发 amis 才需要看的，使用请看前面的文档。
 
 > 如果 github 下载慢可以使用 [gitee](https://gitee.com/baidu/amis) 上的镜像。
 
-推荐使用 node 12/14/16。npm 7+， 因为用到了 workspaces 功能。
+CI 使用 [.nvmrc](.nvmrc) 指定的 Node.js 20 和自带的 npm 10。仓库根目录与独立的 office-viewer 分别使用各自的锁文件。
 
 ```bash
-# 安装项目 npm 依赖，在 node 12 下会有报错但不影响正常使用。
-npm i --legacy-peer-deps
+# 安装依赖
+npm ci
+npm ci --prefix packages/office-viewer
 
 # 启动项目，等编译结束后通过 http://127.0.0.1:8888/examples/pages/simple 访问。
 npm start
@@ -49,17 +52,15 @@ npm start
 
 ### 测试
 
-> 注意：本地修改代码后，执行测试用例（`npm test --workspaces`）之前需要先执行`npm run build`完成编译，因为 jest 并不支持 TypeScript
+测试依赖工作区的构建产物。首次安装和修改跨包代码后，先构建再测试。浏览器性能对比详见[性能基准](scripts/benchmark/README.md)。
 
 ```bash
-# 安装依赖
-npm i --legacy-peer-deps
-
 # 执行构建
 npm run build
 
 # 执行测试用例
 npm test --workspaces
+npm test --prefix packages/office-viewer
 
 # 测试某个用例
 # <spec-name>为用例名称，比如inputImage

@@ -4,7 +4,6 @@
 import React from 'react';
 import cx from 'classnames';
 import Sortable from 'sortablejs';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {FormItem, Icon} from 'amis';
 
 import {FormControlProps, Option, optionValueCompare} from 'amis-core';
@@ -188,7 +187,7 @@ export class DateShortCutControl extends React.PureComponent<
   @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -211,44 +210,40 @@ export class DateShortCutControl extends React.PureComponent<
   /**
    * 初始化拖动
    */
-  initDragging() {
-    const dom = findDOMNode(this) as HTMLElement;
-    this.sortable = new Sortable(
-      dom.querySelector(`.${klass}-content`) as HTMLElement,
-      {
-        group: 'OptionControlGroup',
-        animation: 150,
-        handle: `.${klass}Item-dragBar`,
-        ghostClass: `${klass}Item-dragging`,
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const options = this.state.options.concat();
-          // options[e.oldIndex] = options.splice(
-          //   e.newIndex,
-          //   1,
-          //   options[e.oldIndex]
-          // )[0];
-          options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
-          this.setState({options}, () => this.onChangeOptions());
+  initDragging(list: HTMLElement) {
+    this.sortable = new Sortable(list, {
+      group: 'OptionControlGroup',
+      animation: 150,
+      handle: `.${klass}Item-dragBar`,
+      ghostClass: `${klass}Item-dragging`,
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const options = this.state.options.concat();
+        // options[e.oldIndex] = options.splice(
+        //   e.newIndex,
+        //   1,
+        //   options[e.oldIndex]
+        // )[0];
+        options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
+        this.setState({options}, () => this.onChangeOptions());
       }
-    );
+    });
   }
 
   /**

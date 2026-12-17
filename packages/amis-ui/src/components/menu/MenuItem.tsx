@@ -48,7 +48,7 @@ export class MenuItem extends React.Component<MenuItemProps> {
 
   static contextType = MenuContext;
 
-  // container: React.RefObject<any> = React.createRef();
+  // container = React.createRef<any>();
 
   /**
    * Menu上下文数据
@@ -116,8 +116,8 @@ export class MenuItem extends React.Component<MenuItemProps> {
             })}
           />
         )
-      ) : React.isValidElement(icon) ? (
-        React.cloneElement(icon as React.ReactElement, {
+      ) : React.isValidElement<{className?: string}>(icon) ? (
+        React.cloneElement(icon, {
           className: cx(`Nav-Menu-item-icon`, icon.props?.className, {
             ['Nav-Menu-item-icon-svg-collapsed']: isCollapsedNode
           })

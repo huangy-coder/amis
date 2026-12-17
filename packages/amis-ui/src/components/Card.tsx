@@ -3,6 +3,7 @@ import {isClickOnInput} from 'amis-core';
 import {ClassNamesFn, themeable, ThemeProps} from 'amis-core';
 import {buildStyle} from 'amis-core';
 export interface CardProps extends ThemeProps {
+  elementRef?: React.Ref<HTMLDivElement>;
   className?: string;
   headerClassName?: string;
   titleClassName?: string;
@@ -21,14 +22,14 @@ export interface CardProps extends ThemeProps {
   toolbar?: React.ReactNode;
   children?: React.ReactNode;
   actions?: React.ReactNode;
-  title?: string | JSX.Element;
-  subTitle?: string | JSX.Element;
-  subTitlePlaceholder?: string | JSX.Element;
-  description?: string | JSX.Element;
-  descriptionPlaceholder?: string | JSX.Element;
+  title?: string | React.JSX.Element;
+  subTitle?: string | React.JSX.Element;
+  subTitlePlaceholder?: string | React.JSX.Element;
+  description?: string | React.JSX.Element;
+  descriptionPlaceholder?: string | React.JSX.Element;
   avatar?: string;
-  avatarText?: string | JSX.Element;
-  secondary?: string | JSX.Element;
+  avatarText?: string | React.JSX.Element;
+  secondary?: string | React.JSX.Element;
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
   classnames: ClassNamesFn;
   data?: any;
@@ -169,6 +170,7 @@ export class Card extends React.Component<CardProps> {
     return (
       <div
         onClick={this.handleClick}
+        ref={this.props.elementRef}
         className={cx('Card', className, {
           'Card--link': onClick
         })}

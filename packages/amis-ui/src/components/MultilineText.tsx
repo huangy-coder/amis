@@ -45,11 +45,10 @@ export class MultilineText extends React.Component<
     showBtn: false
   };
 
-  ref?: React.RefObject<HTMLDivElement>;
+  ref = React.createRef<HTMLDivElement>();
 
   constructor(props: MultilineTextProps) {
     super(props);
-    this.ref = React.createRef();
   }
 
   componentDidMount() {

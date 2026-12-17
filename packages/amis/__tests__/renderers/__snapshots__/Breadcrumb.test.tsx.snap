@@ -326,77 +326,69 @@ exports[`Renderer:breadcrumb separator 1`] = `
 `;
 
 exports[`Renderer:breadcrumb tooltip labelMaxLength 1`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
-          <span
-            className="cxd-Spinner-mark"
-          />
           <div
-            className="cxd-Breadcrumb"
+            class="cxd-Breadcrumb"
           >
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
                 href="https://baidu.gitee.com/"
               >
                 <i
-                  className="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
+                  class="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
                 />
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 />
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
-                onBlur={[Function]}
-                onFocus={[Function]}
-                onMouseOut={[Function]}
-                onMouseOver={[Function]}
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   上级页面上级页面上级页面上级页面...
                 </span>
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
+              class="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
             >
               <span
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   当前页面
                 </span>
@@ -406,85 +398,74 @@ exports[`Renderer:breadcrumb tooltip labelMaxLength 1`] = `
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:breadcrumb tooltip labelMaxLength 2`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
-          <span
-            className="cxd-Spinner-mark"
-          />
           <div
-            className="cxd-Breadcrumb"
+            class="cxd-Breadcrumb"
           >
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
                 href="https://baidu.gitee.com/"
               >
                 <i
-                  className="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
+                  class="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
                 />
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 />
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
-                onBlur={[Function]}
-                onFocus={[Function]}
-                onMouseOut={[Function]}
-                onMouseOver={[Function]}
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   上级页面上级页面上级页面上级页面...
                 </span>
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
+              class="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
             >
               <span
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   当前页面
                 </span>
@@ -494,85 +475,74 @@ exports[`Renderer:breadcrumb tooltip labelMaxLength 2`] = `
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:breadcrumb tooltip labelMaxLength 3`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
-          <span
-            className="cxd-Spinner-mark"
-          />
           <div
-            className="cxd-Breadcrumb"
+            class="cxd-Breadcrumb"
           >
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
                 href="https://baidu.gitee.com/"
               >
                 <i
-                  className="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
+                  class="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
                 />
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 />
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
-                onBlur={[Function]}
-                onFocus={[Function]}
-                onMouseOut={[Function]}
-                onMouseOver={[Function]}
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   上级页面上级页面上级页面上级页面...
                 </span>
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
+              class="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
             >
               <span
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   当前页面
                 </span>
@@ -582,85 +552,74 @@ exports[`Renderer:breadcrumb tooltip labelMaxLength 3`] = `
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:breadcrumb tooltip labelMaxLength 4`] = `
-[
+<div>
   <div
-    className="cxd-Page"
-    onClick={[Function]}
+    class="cxd-Page"
   >
     <div
-      className="cxd-Page-content"
+      class="cxd-Page-content"
     >
       <div
-        className="cxd-Page-main"
+        class="cxd-Page-main"
       >
         <div
-          className="cxd-Page-body"
+          class="cxd-Page-body"
           role="page-body"
         >
-          <span
-            className="cxd-Spinner-mark"
-          />
           <div
-            className="cxd-Breadcrumb"
+            class="cxd-Breadcrumb"
           >
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
                 href="https://baidu.gitee.com/"
               >
                 <i
-                  className="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
+                  class="fa fa-home cxd-Icon cxd-Breadcrumb-icon fa fa-home"
                 />
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 />
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item"
+              class="cxd-Breadcrumb-item"
             >
               <a
-                className="cxd-Breadcrumb-item-default"
-                onBlur={[Function]}
-                onFocus={[Function]}
-                onMouseOut={[Function]}
-                onMouseOver={[Function]}
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   上级页面上级页面上级页面上级页面...
                 </span>
               </a>
             </span>
             <span
-              className="cxd-Breadcrumb-separator text-black"
+              class="cxd-Breadcrumb-separator text-black"
             >
               &gt;
             </span>
             <span
-              className="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
+              class="cxd-Breadcrumb-item cxd-Breadcrumb-item-last"
             >
               <span
-                className="cxd-Breadcrumb-item-default"
+                class="cxd-Breadcrumb-item-default"
               >
                 <span
-                  className="cxd-TplField fr-view"
+                  class="cxd-TplField fr-view"
                 >
                   当前页面
                 </span>
@@ -670,11 +629,8 @@ exports[`Renderer:breadcrumb tooltip labelMaxLength 4`] = `
         </div>
       </div>
     </div>
-  </div>,
-  <span
-    className="cxd-Spinner-mark"
-  />,
-]
+  </div>
+</div>
 `;
 
 exports[`Renderer:breadcrumb var 1`] = `

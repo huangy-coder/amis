@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useState, useCallback} from 'react';
 import {CSSTransition} from 'react-transition-group';
-import {Schema} from '../types';
+import {DomRef} from '../utils/findDomCompat';
 import {formateId} from '../utils';
 import {createAnimationStyle} from '../utils/animations';
 import styleManager from '../StyleManager';
@@ -15,6 +15,7 @@ function Animations({
   component: any;
   show: boolean;
 }) {
+  const nodeRef = useMemo(() => new DomRef(), []);
   const {enter} = schema.animations || {};
   const [animationShow, setAnimationShow] = useState(!enter?.inView);
   const [placeholderShow, setPlaceholderShow] = useState(!!enter?.inView);
@@ -151,16 +152,23 @@ function Animations({
         </div>
       )}
       <CSSTransition
+        nodeRef={nodeRef}
         in={animationShow && show}
         timeout={animationTimeout}
         classNames={animationClassNames}
-        onEntered={handleEntered}
-        onExit={handleExit}
+        onEntered={() => {
+          const node = nodeRef.current;
+          if (node) handleEntered(node);
+        }}
+        onExit={() => {
+          const node = nodeRef.current;
+          if (node) handleExit(node);
+        }}
         onExited={handleExited}
         appear
         unmountOnExit
       >
-        {component}
+        {nodeRef.wrap(component)}
       </CSSTransition>
     </>
   );

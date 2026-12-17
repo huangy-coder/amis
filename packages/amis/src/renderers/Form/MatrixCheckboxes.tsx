@@ -129,10 +129,10 @@ export default class MatrixCheckbox extends React.Component<
     this.toggleItem = this.toggleItem.bind(this);
     this.reload = this.reload.bind(this);
     this.initOptions = this.initOptions.bind(this);
-    this.mounted = true;
   }
 
   componentDidMount() {
+    this.mounted = true;
     const {formInited, addHook, formItem} = this.props;
 
     formItem &&

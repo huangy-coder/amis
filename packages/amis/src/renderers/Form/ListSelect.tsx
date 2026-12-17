@@ -191,7 +191,7 @@ export default class ListControl extends React.Component<ListProps, any> {
       testIdBuilder
     } = this.props;
 
-    let body: JSX.Element | null = null;
+    let body: React.JSX.Element | null = null;
 
     if (options && options.length) {
       body = (

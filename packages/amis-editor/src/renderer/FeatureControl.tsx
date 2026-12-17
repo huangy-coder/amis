@@ -3,7 +3,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import Sortable from 'sortablejs';
 import cx from 'classnames';
 import cloneDeep from 'lodash/cloneDeep';
@@ -149,7 +148,7 @@ export default class FeatureControl extends React.Component<
     }
 
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -160,45 +159,41 @@ export default class FeatureControl extends React.Component<
   /**
    * 初始化拖动
    */
-  initDragging() {
-    const dom = findDOMNode(this) as HTMLElement;
-    this.sortable = new Sortable(
-      dom.querySelector(`.${klass}-features`) as HTMLElement,
-      {
-        group: 'FeatureControlGroup',
-        animation: 150,
-        handle: `.${klass}Item-dragBar`,
-        ghostClass: `${klass}Item-dragging`,
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const value = this.state.inUseFeat.concat();
-          value[e.oldIndex] = value.splice(e.newIndex, 1, value[e.oldIndex])[0];
-
-          this.setState({inUseFeat: value}, () => {
-            this.handleSort({
-              oldIndex: e.oldIndex,
-              newIndex: e.newIndex
-            });
-          });
+  initDragging(list: HTMLElement) {
+    this.sortable = new Sortable(list, {
+      group: 'FeatureControlGroup',
+      animation: 150,
+      handle: `.${klass}Item-dragBar`,
+      ghostClass: `${klass}Item-dragging`,
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const value = this.state.inUseFeat.concat();
+        value[e.oldIndex] = value.splice(e.newIndex, 1, value[e.oldIndex])[0];
+
+        this.setState({inUseFeat: value}, () => {
+          this.handleSort({
+            oldIndex: e.oldIndex,
+            newIndex: e.newIndex
+          });
+        });
       }
-    );
+    });
   }
 
   /**

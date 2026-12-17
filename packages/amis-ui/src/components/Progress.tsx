@@ -23,7 +23,7 @@ interface ProgressProps extends ThemeProps {
   animate?: boolean;
   map?: ColorMapType;
   placeholder?: string;
-  format?: (value?: number) => JSX.Element;
+  format?: (value?: number) => React.JSX.Element;
   gapDegree?: number;
   gapPosition?: 'top' | 'bottom' | 'left' | 'right';
   strokeWidth?: number;

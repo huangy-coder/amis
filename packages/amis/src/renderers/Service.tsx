@@ -802,7 +802,7 @@ export default class Service extends React.Component<ServiceProps> {
       onQuery: this.handleQuery,
       onAction: this.handleAction,
       onChange: this.handleChange
-    }) as JSX.Element;
+    }) as React.JSX.Element;
   }
 
   render() {

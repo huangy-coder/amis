@@ -84,7 +84,7 @@ export interface RendererProps
     region: string,
     node: SchemaNode,
     props?: PlainObject
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   env: RendererEnv;
   $path: string; // 当前组件所在的层级信息
   $schema: any; // 原始 schema 配置
@@ -149,6 +149,7 @@ export interface RenderOptions
 }
 
 const renderers: Array<RendererConfig> = [];
+const pendingRenderers = new WeakMap<RendererConfig, Promise<void>>();
 // type 与 RendererConfig 的映射关系
 const renderersTypeMap: {
   [propName: string]: RendererConfig;
@@ -263,6 +264,9 @@ export function registerRenderer(config: RendererConfig): RendererConfig {
       `The renderer with type "${config.type}" has already exists, please try another type!`
     );
   } else if (exists) {
+    if (config.getComponent && config.getComponent !== exists.getComponent) {
+      pendingRenderers.delete(exists);
+    }
     // 如果已经存在，合并配置，并用合并后的配置
     renderer = Object.assign(exists, config);
     // 如果已存在的配置有占位组件，并且新的配置是异步渲染器，在把占位组件删除
@@ -323,6 +327,7 @@ export function unRegisterRenderer(config: RendererConfig | string) {
   const idx = renderers.findIndex(item => item.name === name);
   if (~idx) {
     const renderer = renderers[idx];
+    pendingRenderers.delete(renderer);
     renderers.splice(idx, 1);
 
     delete renderersMap[name];
@@ -356,21 +361,44 @@ export function loadRendererError(schema: Schema, path: string) {
   );
 }
 
+// 同一渲染器的别名共享加载过程，由原始配置统一注册组件和别名。
+function getLoaderOwner(renderer: RendererConfig) {
+  const origin = renderer.origin as RendererConfig | undefined;
+  return origin && origin.getComponent === renderer.getComponent
+    ? origin
+    : renderer;
+}
+
 export async function loadAsyncRenderer(renderer: RendererConfig) {
   if (!isAsyncRenderer(renderer)) {
-    // already loaded
     return;
   }
-
-  const result = await renderer.getComponent!();
-
-  // 如果异步加载的组件没有注册渲染器
-  // 同时默认导出了一个组件，则自动注册
-  if (!renderer.component && result.default) {
-    registerRenderer({
-      ...renderer,
-      component: result.default
-    });
+  const owner = getLoaderOwner(renderer);
+  const pending = pendingRenderers.get(owner);
+  if (pending) {
+    return pending;
+  }
+  if (!isAsyncRenderer(owner)) {
+    return;
+  }
+  const loading = Promise.resolve(owner.getComponent!()).then(result => {
+    // 有些模块在导入时自行注册，只有未注册的默认导出需要补注册。
+    if (
+      pendingRenderers.get(owner) === loading &&
+      !owner.component &&
+      result?.default
+    ) {
+      registerRenderer({...owner, component: result.default});
+    }
+  });
+  pendingRenderers.set(owner, loading);
+  try {
+    await loading;
+  } finally {
+    // 失败后允许重试，成功后的命中由已注册组件处理。
+    if (pendingRenderers.get(owner) === loading) {
+      pendingRenderers.delete(owner);
+    }
   }
 }
 
@@ -383,11 +411,9 @@ export function isAsyncRenderer(item: RendererConfig) {
 }
 
 export function hasAsyncRenderers(types?: Array<string>) {
-  return (
-    Array.isArray(types)
-      ? renderers.filter(item => item.type && types.includes(item.type))
-      : renderers
-  ).some(isAsyncRenderer);
+  return Array.isArray(types)
+    ? types.some(type => isAsyncRenderer(renderersTypeMap[type]))
+    : renderers.some(isAsyncRenderer);
 }
 
 export async function loadAsyncRenderersByType(
@@ -395,30 +421,24 @@ export async function loadAsyncRenderersByType(
   ignore = false
 ) {
   const types = Array.isArray(type) ? type : [type];
-  const asyncRenderers = types
-    .map(type => {
-      const renderer = renderersTypeMap[type];
-      if (!renderer && !ignore) {
-        throw new Error(`Can not find the renderer by type: ${type}`);
-      }
-      return renderer;
-    })
-    .filter(isAsyncRenderer);
-
-  if (asyncRenderers.length) {
-    await Promise.all(asyncRenderers.map(item => loadAsyncRenderer(item)));
-  }
+  const loaders = new Set<RendererConfig>();
+  types.forEach(type => {
+    const renderer = renderersTypeMap[type];
+    if (!renderer && !ignore) {
+      throw new Error(`Can not find the renderer by type: ${type}`);
+    }
+    if (isAsyncRenderer(renderer)) {
+      loaders.add(getLoaderOwner(renderer));
+    }
+  });
+  await Promise.all(Array.from(loaders, loadAsyncRenderer));
 }
 
 export async function loadAllAsyncRenderers() {
-  const asyncRenderers = renderers.filter(isAsyncRenderer);
-  if (asyncRenderers.length) {
-    await Promise.all(
-      renderers.map(async renderer => {
-        await loadAsyncRenderer(renderer);
-      })
-    );
-  }
+  const loaders = new Set(
+    renderers.filter(isAsyncRenderer).map(getLoaderOwner)
+  );
+  await Promise.all(Array.from(loaders, loadAsyncRenderer));
 }
 
 export const defaultOptions: RenderOptions = {

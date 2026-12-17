@@ -22,7 +22,6 @@ import {
   isObjectShallowModified
 } from 'amis-core';
 import {reaction} from 'mobx';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {IModalStore, ModalStore} from 'amis-core';
 import {filter} from 'amis-core';
 import {Spinner} from 'amis-ui';
@@ -70,6 +69,10 @@ export interface DrawerState {
 }
 
 export default class Drawer extends React.Component<DrawerProps> {
+  private modalDom: HTMLDivElement | null = null;
+  private setModalDom = (element: HTMLDivElement | null) => {
+    this.modalDom = element;
+  };
   static propsList: Array<string> = [
     'title',
     'size',
@@ -132,8 +135,10 @@ export default class Drawer extends React.Component<DrawerProps> {
     this.handleFormInit = this.handleFormInit.bind(this);
     this.handleFormChange = this.handleFormChange.bind(this);
     this.handleFormSaved = this.handleFormSaved.bind(this);
+  }
 
-    const store = props.store;
+  componentDidMount() {
+    const {store} = this.props;
     this.reaction = reaction(
       () => `${store.loading}${store.error}`,
       () => this.forceUpdate()
@@ -359,7 +364,7 @@ export default class Drawer extends React.Component<DrawerProps> {
 
   @autobind
   getPopOverContainer() {
-    return (findDOMNode(this) as HTMLElement).querySelector(
+    return this.modalDom?.querySelector(
       `.${this.props.classPrefix}Drawer-content`
     );
   }
@@ -515,6 +520,7 @@ export default class Drawer extends React.Component<DrawerProps> {
     return (
       <Container
         {...rest}
+        onRootRef={this.setModalDom}
         resizable={resizable}
         classPrefix={ns}
         className={className}
@@ -720,10 +726,9 @@ export default class Drawer extends React.Component<DrawerProps> {
 export class DrawerRenderer extends Drawer {
   static contextType = ScopedContext;
 
-  constructor(props: DrawerProps, context: IScopedContext) {
-    super(props);
-    const scoped = context;
-
+  componentDidMount() {
+    super.componentDidMount();
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

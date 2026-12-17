@@ -206,6 +206,8 @@ export function unRegisterEditorPlugin(id: string) {
  * 辅助 component/Editor.tsx 实现一些非 UI 相关的功能。
  */
 export class EditorManager {
+  private disposed = false;
+  private rendererRequest = 0;
   readonly plugins: Array<PluginInterface>;
   readonly env: RenderOptions;
   toDispose: Array<() => void> = [];
@@ -256,39 +258,34 @@ export class EditorManager {
     // 自动加载预先注册的自定义组件
     autoPreRegisterEditorCustomPlugins();
 
-    /** 在顶层对外部注册的Plugin和builtInPlugins合并去重 */
-    const externalPlugins = (config?.plugins || []).forEach(external => {
+    // plugins 传入的覆盖只对当前编辑器有效，不能修改其他实例共享的注册表。
+    const plugins = config.disableBultinPlugin ? [] : builtInPlugins.slice();
+    for (const entry of this.normalizeScene(config.plugins)) {
+      const external = Array.isArray(entry) ? entry[0] : entry;
+      const index = plugins.findIndex(item => {
+        const current = Array.isArray(item) ? item[0] : item;
+        return (
+          current === external ||
+          (external.id &&
+            Number.isInteger(external.priority) &&
+            current.id === external.id)
+        );
+      });
+      if (index < 0) {
+        plugins.push(entry);
+        continue;
+      }
+      const existing = plugins[index];
+      const current = Array.isArray(existing) ? existing[0] : existing;
       if (
-        Array.isArray(external) ||
-        !external.priority ||
-        !Number.isInteger(external.priority)
+        current === external ||
+        (external.priority ?? 0) > (current.priority ?? 0)
       ) {
-        return;
+        plugins[index] = entry;
       }
+    }
 
-      const idx = builtInPlugins.findIndex(
-        builtIn =>
-          !Array.isArray(builtIn) &&
-          !Array.isArray(external) &&
-          builtIn.id === external.id &&
-          builtIn?.prototype instanceof BasePlugin
-      );
-
-      if (~idx) {
-        const current = builtInPlugins[idx] as PluginClass;
-        const currentPriority =
-          current.priority && Number.isInteger(current.priority)
-            ? current.priority
-            : 0;
-        /** 同ID Plugin根据优先级决定是否替换掉Builtin中的Plugin */
-        if (external.priority > currentPriority) {
-          builtInPlugins.splice(idx, 1);
-        }
-      }
-    });
-
-    this.plugins = (config.disableBultinPlugin ? [] : builtInPlugins) // 页面设计器注册的插件列表
-      .concat(this.normalizeScene(config?.plugins))
+    this.plugins = plugins
       .filter(p => {
         p = Array.isArray(p) ? p[0] : p;
         return config.disablePluginList
@@ -393,6 +390,7 @@ export class EditorManager {
           this.buildJSONSchemaUri();
           this.buildToolbars();
           await this.buildRenderers();
+          if (this.disposed || store.activeId !== id) return;
           this.buildPanels();
           scrollToActive(`[data-node-id="${id}"]`);
 
@@ -519,10 +517,12 @@ export class EditorManager {
   // 首次初始化时，增加组件物料和面板加载逻辑，避免 autoFocus 为 false 时，左右面板为空
   buildRenderersAndPanels() {
     setTimeout(async () => {
+      if (this.disposed) return;
       const {store} = this;
       if (!store.activeId && store?.schema?.$$id) {
         // 默认使用根节点id
         await this.buildRenderers();
+        if (this.disposed || store.activeId) return;
         this.buildPanels(store.schema.$$id);
       }
     }, 200);
@@ -705,6 +705,7 @@ export class EditorManager {
         subRenderers,
         getRenderers()
       );
+      if (this.disposed || !isAlive(node)) return [];
       if (subRenderer) {
         (Array.isArray(subRenderer) ? subRenderer : [subRenderer]).forEach(
           item =>
@@ -732,6 +733,7 @@ export class EditorManager {
           subRenderers,
           getRenderers()
         );
+        if (this.disposed || !isAlive(node)) return [];
       }
     }
 
@@ -740,13 +742,18 @@ export class EditorManager {
   }
 
   async buildRenderers(region?: string) {
+    if (this.disposed) return;
+    // 切换插入区域时，上一轮异步插件可能晚于新区域返回。
+    const request = ++this.rendererRequest;
     const curRenderers = await this.collectRenderers(region);
+    if (this.disposed || request !== this.rendererRequest) return;
     this.store.setSubRenderers(curRenderers);
     this.store.changeSubRendererRegion(region || '');
   }
 
   async rebuild() {
     await this.buildRenderers();
+    if (this.disposed) return;
     this.buildToolbars();
     this.buildPanels();
   }
@@ -2024,6 +2031,7 @@ export class EditorManager {
     }> = [];
 
     await Promise.all(renderers.map(renderer => loadAsyncRenderer(renderer)));
+    if (this.disposed) return;
 
     renderers.forEach(renderer => {
       const plugins = this.plugins.filter(
@@ -2500,6 +2508,8 @@ export class EditorManager {
    * 销毁函数
    */
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
     // 有些插件需要销毁，靠这个事件
     this.trigger('dispose', {
       data: this

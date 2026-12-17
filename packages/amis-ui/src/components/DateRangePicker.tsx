@@ -5,7 +5,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import moment, {locale, unitOfTime} from 'moment';
 import omit from 'lodash/omit';
 import kebabCase from 'lodash/kebabCase';
@@ -558,22 +557,18 @@ export class DateRangePicker extends React.Component<
     };
   }
 
-  dom: React.RefObject<HTMLDivElement>;
-  calendarRef: React.RefObject<HTMLDivElement>;
+  dom = React.createRef<HTMLDivElement>();
+  calendarRef = React.createRef<HTMLDivElement>();
   nextMonth = moment().add(1, 'months').startOf('day');
   currentMonth = moment().startOf('day');
 
-  startInputRef: React.RefObject<HTMLInputElement>;
-  endInputRef: React.RefObject<HTMLInputElement>;
-  separatorRef: React.RefObject<HTMLSpanElement>;
+  startInputRef = React.createRef<HTMLInputElement>();
+  endInputRef = React.createRef<HTMLInputElement>();
+  separatorRef = React.createRef<HTMLSpanElement>();
 
   constructor(props: DateRangePickerProps) {
     super(props);
 
-    this.startInputRef = React.createRef();
-    this.endInputRef = React.createRef();
-    this.separatorRef = React.createRef();
-    this.calendarRef = React.createRef();
     this.open = this.open.bind(this);
     this.openStart = this.openStart.bind(this);
     this.openEnd = this.openEnd.bind(this);
@@ -591,7 +586,6 @@ export class DateRangePicker extends React.Component<
     this.checkEndIsValidDate = this.checkEndIsValidDate.bind(this);
     this.confirm = this.confirm.bind(this);
     this.clearValue = this.clearValue.bind(this);
-    this.dom = React.createRef();
     this.handleClick = this.handleClick.bind(this);
     this.handleKeyPress = this.handleKeyPress.bind(this);
     this.handlePopOverClick = this.handlePopOverClick.bind(this);
@@ -2179,7 +2173,7 @@ export class DateRangePicker extends React.Component<
             <Overlay
               target={() => this.dom.current}
               onHide={this.close}
-              container={popOverContainer || (() => findDOMNode(this))}
+              container={popOverContainer || (() => this.dom.current)}
               containerSelector={popOverContainerSelector}
               rootClose={false}
               placement={overlayPlacement}

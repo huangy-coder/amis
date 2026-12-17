@@ -35,8 +35,14 @@ import {
   screen
 } from '@testing-library/react';
 import '../../src';
+import CRUD from '../../src/renderers/CRUD';
 import {clearStoresCache, render as amisRender} from '../../src';
-import {makeEnv as makeEnvRaw, replaceReactAriaIds, wait} from '../helper';
+import {
+  waitForLoadingToFinish,
+  makeEnv as makeEnvRaw,
+  replaceReactAriaIds,
+  wait
+} from '../helper';
 import rows from '../mockData/rows';
 import type {RenderOptions} from '../../src';
 
@@ -64,6 +70,66 @@ async function fetcher(config: any) {
     }
   };
 }
+
+test('本地 source 首次渲染只创建分页后的行', async () => {
+  const buildItemProps = jest.fn();
+  const data = {
+    rows: Array.from({length: 30}, (_, id) => ({id, name: 'row ' + id}))
+  };
+  const {getByText, queryByText} = render(
+    amisRender(
+      {
+        type: 'crud',
+        source: '$rows',
+        syncLocation: false,
+        perPage: 2,
+        buildItemProps,
+        columns: [{name: 'name', label: 'Name'}]
+      },
+      {data},
+      makeEnv()
+    )
+  );
+  await waitFor(() => expect(getByText('row 1')).toBeInTheDocument());
+  expect(queryByText('row 2')).toBeNull();
+  expect(buildItemProps.mock.calls.length).toBeLessThan(data.rows.length);
+});
+
+test('initFetch 为 false 时仍能直接使用本地 source', async () => {
+  const {findByText} = render(
+    amisRender(
+      {
+        type: 'crud',
+        source: '$rows',
+        syncLocation: false,
+        initFetch: false,
+        columns: [{name: 'name', label: 'Name'}]
+      },
+      {data: {rows: [{id: 1, name: 'local item'}]}},
+      makeEnv()
+    )
+  );
+  expect(await findByText('local item')).toBeInTheDocument();
+});
+
+test('选中项按原始对象引用匹配，未选中项保留顺序和首个编辑副本', () => {
+  const a = {id: 1};
+  const b = {id: 1};
+  const c = {id: 2};
+  const selected = {...a, __pristine: a};
+  const edited = {...b, __pristine: b, name: 'first'};
+  const onSelect = jest.fn();
+  const store = {
+    items: [a, c, b],
+    setSelectedItems: jest.fn(),
+    setUnSelectedItems: jest.fn()
+  };
+  const crud = Object.create(CRUD.prototype);
+  crud.props = {store, onSelect};
+  crud.handleSelect([selected], [edited, {...edited, name: 'second'}, c]);
+  expect(onSelect).toHaveBeenCalledWith([selected], [c, edited]);
+  expect(store.setUnSelectedItems.mock.calls[0][0][1]).toBe(edited);
+});
 
 test('1. Renderer:crud basic interval headerToolbar footerToolbar', async () => {
   const mockFetcher = jest.fn(fetcher);
@@ -122,6 +188,7 @@ test('1. Renderer:crud basic interval headerToolbar footerToolbar', async () => 
   });
 
   replaceReactAriaIds(container);
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 
   await wait(1001);
@@ -285,6 +352,7 @@ test('4. Renderer:crud list', async () => {
     expect(container.querySelectorAll('.cxd-ListItem').length > 5).toBeTruthy();
   });
   replaceReactAriaIds(container);
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -328,6 +396,7 @@ test('5. Renderer:crud cards', async () => {
     expect(container.querySelector('.cxd-Card-title')).toBeInTheDocument();
   });
   replaceReactAriaIds(container);
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 

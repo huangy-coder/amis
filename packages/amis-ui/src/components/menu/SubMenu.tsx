@@ -138,8 +138,8 @@ export class SubMenu extends React.Component<SubMenuProps> {
             })}
           />
         )
-      ) : React.isValidElement(icon) ? (
-        React.cloneElement(icon as React.ReactElement, {
+      ) : React.isValidElement<{className?: string}>(icon) ? (
+        React.cloneElement(icon, {
           className: cx(`Nav-Menu-item-icon`, icon.props?.className, {
             ['Nav-Menu-item-icon-svg-collapsed']: isCollapsedNode
           })

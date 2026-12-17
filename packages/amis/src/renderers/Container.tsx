@@ -154,7 +154,7 @@ export default class Container<T> extends React.Component<
     dispatchEvent(e, data);
   }
 
-  renderBody(): JSX.Element | null {
+  renderBody(): React.JSX.Element | null {
     const {
       children,
       body,
@@ -170,9 +170,11 @@ export default class Container<T> extends React.Component<
 
     const containerBody = children
       ? typeof children === 'function'
-        ? ((children as any)(this.props) as JSX.Element)
+        ? ((children as any)(this.props) as React.JSX.Element)
         : (children as any)
-      : (render('body', (body as any) ? body : [], {disabled}) as JSX.Element);
+      : (render('body', (body as any) ? body : [], {
+          disabled
+        }) as React.JSX.Element);
 
     if (isWrapperBody) {
       return (
@@ -214,7 +216,7 @@ export default class Container<T> extends React.Component<
         : draggableConfig
     );
     const Component =
-      (wrapperComponent as keyof JSX.IntrinsicElements) || 'div';
+      (wrapperComponent as keyof React.JSX.IntrinsicElements) || 'div';
     const contentDom = (
       <Component
         className={cx(

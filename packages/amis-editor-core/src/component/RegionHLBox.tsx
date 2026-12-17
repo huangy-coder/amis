@@ -36,9 +36,12 @@ export default observer(function (props: HighlightBoxProps) {
     manager.emptyRegion(id, name);
   }, [id, name, manager]);
 
-  let isHiglight = store.isRegionHighlighted(id, name);
-  let isDragEnter = store.isRegionDragEnter(id, name);
-  const host = store.getNodeById(id)!;
+  // 桌面和手机画布交替挂载时，旧区域可能已随父节点离开当前节点树。
+  if (!isAlive(node) || !isAlive(store)) return null;
+  const host = store.getNodeById(id);
+  if (!host || !node.host) return null;
+  const isHiglight = store.isRegionHighlighted(id, name);
+  const isDragEnter = store.isRegionDragEnter(id, name);
   const dx = node.x - host.x;
   const dy = node.y - host.y;
 

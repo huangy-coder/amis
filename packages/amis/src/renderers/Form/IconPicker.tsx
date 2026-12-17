@@ -376,7 +376,7 @@ export default class IconPickerControl extends React.PureComponent<
     );
   }
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const {className, style, classPrefix: ns, inputOnly, disabled} = this.props;
 
     let input = this.renderFontIcons();

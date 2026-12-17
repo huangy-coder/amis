@@ -314,20 +314,20 @@ exports[`Renderer:input table add 1`] = `
                     >
                       }
                     </span>
-                    <div
-                      class="object-meta-data"
-                      style="display: inline-block; padding: 0px 0px 0px 10px;"
-                    >
-                      <span
-                        class="object-size"
-                        style="color: rgba(0, 0, 0, 0.3); border-radius: 3px; font-style: italic; margin: 0px 6px 0px 0px; cursor: default;"
-                      >
-                        0
-                         item
-                        s
-                      </span>
-                    </div>
                   </span>
+                  <div
+                    class="object-meta-data"
+                    style="display: inline-block; padding: 0px 0px 0px 10px;"
+                  >
+                    <span
+                      class="object-size"
+                      style="color: rgba(0, 0, 0, 0.3); border-radius: 3px; font-style: italic; margin: 0px 6px 0px 0px; cursor: default;"
+                    >
+                      0
+                       item
+                      s
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

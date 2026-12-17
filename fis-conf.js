@@ -4,6 +4,7 @@
 const path = require('path');
 const fs = require('fs');
 const package = require('./packages/amis/package.json');
+const parseScript = require('./scripts/fis-typescript');
 const parserMarkdown = require('./scripts/md-parser');
 const convertSCSSIE11 = require('./scripts/scss-ie11');
 const parserCodeMarkdown = require('./scripts/code-md-parser');
@@ -133,12 +134,7 @@ fis.match('icons/**.svg', {
       prettier: false,
       dimensions: false
     }),
-    fis.plugin('typescript', {
-      importHelpers: true,
-      esModuleInterop: true,
-      experimentalDecorators: true,
-      sourceMap: false
-    })
+    parseScript()
   ]
 });
 
@@ -147,16 +143,14 @@ fis.match('/node_modules/**.{js,cjs}', {
   rExt: 'js'
 });
 
+fis.match('{amis,amis-core,amis-ui,amis-formula}/lib/**.js', {
+  preprocessor: require('./scripts/fis-dynamic-imports')
+});
+
 fis.match('pdfjs-dist/**/pdf.mjs', {
   isMod: true,
   rExt: 'js',
-  parser: fis.plugin('typescript', {
-    sourceMap: false,
-    importHelpers: true,
-    esModuleInterop: true,
-    emitDecoratorMetadata: false,
-    experimentalDecorators: false
-  })
+  parser: parseScript({experimentalDecorators: false})
 });
 
 fis.set('project.fileType.text', 'cjs,mjs');
@@ -224,12 +218,9 @@ fis.on('compile:optimizer', function (file) {
 fis.match('{*.ts,*.jsx,*.tsx,/examples/**.js,/src/**.js,/src/**.ts}', {
   parser: [
     // docsGennerator,
-    fis.plugin('typescript', {
-      importHelpers: true,
-      esModuleInterop: true,
-      experimentalDecorators: true,
+    parseScript({
       inlineSourceMap: true,
-      target: 4
+      target: require('typescript').ScriptTarget.ES2017
     }),
 
     function (content) {
@@ -260,7 +251,7 @@ fis.match('{markdown-it,moment-timezone,pdfjs-dist}/**', {
 });
 
 fis.match('*.html:jsx', {
-  parser: fis.plugin('typescript'),
+  parser: parseScript(),
   rExt: '.js',
   isMod: false
 });
@@ -269,13 +260,7 @@ fis.match('*.html:jsx', {
 fis.match(
   '{echarts/**.js,zrender/**.js,echarts-wordcloud/**.js,markdown-it-html5-media/**.js,react-hook-form/**.js,qrcode.react/**.js,axios/**.js,downshift/**.js,react-intersection-observer/**.js,react-pdf/**.js}',
   {
-    parser: fis.plugin('typescript', {
-      sourceMap: false,
-      importHelpers: true,
-      esModuleInterop: true,
-      emitDecoratorMetadata: false,
-      experimentalDecorators: false
-    })
+    parser: parseScript({experimentalDecorators: false})
   }
 );
 
@@ -458,12 +443,7 @@ if (fis.project.currentMedia() === 'publish-sdk') {
   sdkEnv.match('{*.ts,*.jsx,*.tsx,/examples/**.js,/src/**.js,/src/**.ts}', {
     parser: [
       // docsGennerator,
-      fis.plugin('typescript', {
-        importHelpers: true,
-        esModuleInterop: true,
-        experimentalDecorators: true,
-        sourceMap: false
-      }),
+      parseScript(),
       function (content) {
         return content
           .replace(/\b[a-zA-Z_0-9$]+\.__uri\s*\(/g, '__uri(')
@@ -486,12 +466,19 @@ if (fis.project.currentMedia() === 'publish-sdk') {
     optimizer: fis.plugin('terser')
   });
 
-  sdkEnv.match('*.{js,jsx,ts,tsx}', {
+  // Axios 使用 .cjs，PDF.js 使用 .mjs。两者都由 FIS 作为脚本输出。
+  sdkEnv.match('*.{js,jsx,ts,tsx,cjs,mjs}', {
     optimizer: fis.plugin('terser'),
     moduleId: function (m, path) {
       return fis.util.md5(package.version + 'amis-sdk' + path);
     }
   });
+
+  const rendererGroup = names =>
+    names.flatMap(name => {
+      const file = 'amis/lib/renderers/' + name + '.js';
+      return [file, file + ':deps'];
+    });
 
   sdkEnv.match('::package', {
     packager: fis.plugin('deps-pack', {
@@ -525,7 +512,7 @@ if (fis.project.currentMedia() === 'publish-sdk') {
         '!reactcss/**',
         '!tinycolor2/**',
         '!cropperjs/**',
-        '!react-json-view/**',
+        '!@microlink/react-json-view/**',
         '!react-cropper/**',
         '!jsbarcode/**',
         '!amis-ui/lib/components/BarCode.js',
@@ -579,7 +566,11 @@ if (fis.project.currentMedia() === 'publish-sdk') {
         'tinycolor2/**'
       ],
 
-      'pdf-viewer.js': ['amis-ui/lib/components/PdfViewer.js', 'react-pdf/**'],
+      'pdf-viewer.js': [
+        'amis-ui/lib/components/PdfViewer.js',
+        'react-pdf/**',
+        'pdfjs-dist/build/pdf.mjs'
+      ],
 
       'cropperjs.js': ['cropperjs/**', 'react-cropper/**'],
 
@@ -593,10 +584,45 @@ if (fis.project.currentMedia() === 'publish-sdk') {
       ],
 
       'office-viewer.js': ['office-viewer/**', 'numfmt/**'],
-      'json-view.js': 'react-json-view/**',
+      'json-view.js': '@microlink/react-json-view/**',
       'fomula-doc.js': 'amis-formula/lib/doc.js',
 
-      'rest.js': [
+      // 先分配常用渲染器的同步依赖，共享模块只打包一次。
+      'rest.js': rendererGroup([
+        'Page',
+        'Wrapper',
+        'Container',
+        'Panel',
+        'Service',
+        'CRUD',
+        'Pagination',
+        'Table/index',
+        'Action',
+        'ButtonGroup',
+        'Dialog',
+        'Drawer',
+        'Form/InputText',
+        'Spinner',
+        'Form/Group',
+        'DropDownButton',
+        'Form/Form',
+        'Form/InputNumber',
+        'Form/Select',
+        'Tpl',
+        'Plain',
+        'Link',
+        'Alert',
+        'Divider'
+      ]),
+      'date.js': rendererGroup([
+        'Form/InputDate',
+        'Form/InputDateRange',
+        'Calendar',
+        'Date'
+      ]),
+      'table2.js': rendererGroup(['Table2/index', 'CRUD2']),
+      'video.js': rendererGroup(['Video']),
+      'extra.js': [
         '*.js',
         '!monaco-editor/**',
         '!codemirror/**',
@@ -634,7 +660,7 @@ if (fis.project.currentMedia() === 'publish-sdk') {
     ]
   });
 
-  sdkEnv.match('{*.min.js,monaco-editor/min/**.js}', {
+  sdkEnv.match('{*.min.js,*.min.mjs,monaco-editor/min/**.js}', {
     optimizer: null
   });
 
@@ -893,7 +919,8 @@ if (fis.project.currentMedia() === 'publish-sdk') {
 
       'pkg/pdf-viewer.js': [
         'amis-ui/lib/components/PdfViewer.js',
-        'react-pdf/**'
+        'react-pdf/**',
+        'pdfjs-dist/build/pdf.mjs'
       ],
 
       'pkg/color-picker.js': [
@@ -1056,11 +1083,7 @@ if (fis.project.currentMedia() === 'publish-sdk') {
     },
     parser: [
       // docsGennerator,
-      fis.plugin('typescript', {
-        sourceMap: false,
-        importHelpers: true,
-        esModuleInterop: true
-      }),
+      parseScript(),
 
       function (contents) {
         return contents

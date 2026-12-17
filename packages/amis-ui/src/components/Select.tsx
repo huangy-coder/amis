@@ -34,7 +34,6 @@ import find from 'lodash/find';
 import isPlainObject from 'lodash/isPlainObject';
 import union from 'lodash/union';
 import {highlight} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {ClassNamesFn, themeable, ThemeProps} from 'amis-core';
 import Checkbox from './Checkbox';
 import Input from './Input';
@@ -344,11 +343,12 @@ export interface SelectProps
       inputValue?: string;
       searchable?: boolean;
     }
-  ) => JSX.Element;
-  renderValueLabel?: (item: Option) => JSX.Element;
+  ) => React.JSX.Element;
+  renderValueLabel?: (item: Option) => React.JSX.Element;
   searchable?: boolean;
   options: Array<Option>;
-  value: any;
+  value?: any;
+  defaultValue?: any;
   loadOptions?: Function;
   searchPromptText: string;
   loadingPlaceholder: string;
@@ -416,6 +416,17 @@ interface SelectState {
   pickerSelectItem: any;
 }
 
+// React 18 不会在 props 中暴露 ref。用 Downshift 的自定义 refKey，
+// 让组件和 Downshift 共用同一个根节点，两个 React 版本都能验证引用。
+function SelectRoot({
+  rootRef,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  rootRef: React.Ref<HTMLDivElement>;
+}) {
+  return <div {...props} ref={rootRef} />;
+}
+
 export class Select extends React.Component<SelectProps, SelectState> {
   static defaultProps = {
     multiple: false,
@@ -442,8 +453,11 @@ export class Select extends React.Component<SelectProps, SelectState> {
   };
 
   input: HTMLInputElement;
-  target: HTMLElement;
-  menu: React.RefObject<HTMLDivElement> = React.createRef();
+  private targetRef = React.createRef<HTMLDivElement>();
+  get target() {
+    return this.targetRef.current;
+  }
+  menu = React.createRef<HTMLDivElement>();
   constructor(props: SelectProps) {
     super(props);
 
@@ -586,9 +600,6 @@ export class Select extends React.Component<SelectProps, SelectState> {
 
   @autobind
   getTarget() {
-    if (!this.target) {
-      this.target = findDOMNode(this) as HTMLElement;
-    }
     return this.target as HTMLElement;
   }
 
@@ -1008,11 +1019,12 @@ export class Select extends React.Component<SelectProps, SelectState> {
 
       return (
         <div
+          key={
+            typeof item.value === 'string'
+              ? `${item.label}-${item.value}`
+              : index
+          }
           {...getItemProps({
-            key:
-              typeof item.value === 'string'
-                ? `${item.label}-${item.value}`
-                : index,
             index,
             item,
             disabled: item.disabled
@@ -1258,9 +1270,10 @@ export class Select extends React.Component<SelectProps, SelectState> {
               (overlay &&
                 BasePopover.calcOverlayWidth(
                   overlay,
-                  this.target?.offsetWidth
+                  this.target?.offsetWidth ?? 0
                 )) ||
-              (this.target ? this.target.offsetWidth : 'auto')
+              this.target?.offsetWidth ||
+              'auto'
           }}
           onHide={this.close}
         >
@@ -1314,8 +1327,10 @@ export class Select extends React.Component<SelectProps, SelectState> {
       >
         {(options: ControllerStateAndHelpers<any>) => {
           const {isOpen} = options;
+          const rootProps = {refKey: 'rootRef', ref: this.targetRef};
           return (
-            <div
+            <SelectRoot
+              {...options.getRootProps(rootProps)}
               tabIndex={disabled ? -1 : 0}
               onKeyPress={this.handleKeyPress}
               onClick={this.toggle}
@@ -1378,7 +1393,7 @@ export class Select extends React.Component<SelectProps, SelectState> {
                 <Icon icon="right-arrow-bold" className="icon" />
               </span>
               {isOpen ? this.renderOuter(options) : null}
-            </div>
+            </SelectRoot>
           );
         }}
       </Downshift>
@@ -1396,6 +1411,23 @@ const EnhancedSelect = uncontrollable(
 );
 
 export default EnhancedSelect;
+class RemoteSelect extends React.Component<
+  RemoteOptionsProps<Array<Options>> &
+    React.ComponentProps<typeof EnhancedSelect>
+> {
+  render() {
+    const {loading, config, deferLoad, updateConfig, ...rest} = this.props;
+
+    return (
+      <EnhancedSelect
+        {...rest}
+        options={config || rest.options || []}
+        loading={loading}
+      />
+    );
+  }
+}
+
 export const SelectWithRemoteOptions = withRemoteConfig<Array<Options>>({
   adaptor: data => data.options || data.items || data.rows || data,
   normalizeConfig: (options: any, origin) => {
@@ -1407,21 +1439,4 @@ export const SelectWithRemoteOptions = withRemoteConfig<Array<Options>>({
 
     return origin;
   }
-})(
-  class extends React.Component<
-    RemoteOptionsProps<Array<Options>> &
-      React.ComponentProps<typeof EnhancedSelect>
-  > {
-    render() {
-      const {loading, config, deferLoad, updateConfig, ...rest} = this.props;
-
-      return (
-        <EnhancedSelect
-          {...rest}
-          options={config || rest.options || []}
-          loading={loading}
-        />
-      );
-    }
-  }
-);
+})(RemoteSelect);

@@ -137,7 +137,7 @@ export interface FormulaPickerProps
     onChange: (value: any) => void;
     className?: string;
     inputSettings: FormulaPickerInputSettings;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
 
   /**
    * 公式弹出的时候，可以外部设置 variables 和 functions
@@ -153,7 +153,7 @@ export interface FormulaPickerProps
     value: any;
     onChange: (value: any) => void;
     disabled?: boolean;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
 
   onConfirm?: (value?: any) => void;
 

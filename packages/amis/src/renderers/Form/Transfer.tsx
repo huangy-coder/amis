@@ -219,7 +219,7 @@ export interface BaseTransferProps
       | 'inputClassName'
     >,
     SpinnerExtraProps {
-  resultItemRender?: (option: Option) => JSX.Element;
+  resultItemRender?: (option: Option) => React.JSX.Element;
   virtualThreshold?: number;
   itemHeight?: number;
   /**

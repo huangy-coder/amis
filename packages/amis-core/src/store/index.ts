@@ -1,6 +1,7 @@
 import {
   types,
   getEnv,
+  hasEnv,
   detach,
   setLivelinessChecking,
   isAlive,
@@ -91,8 +92,10 @@ export const RendererStore = types
       parentId?: string;
       [propName: string]: any;
     }): IStoreNode {
+      // MST 7 对未注入环境的独立 RendererStore 调用 getEnv 会抛错。
+      const env = hasEnv(self) ? getEnv(self) : {};
       if (store.storeType === RootStore.name) {
-        return addStore(RootStore.create(store, getEnv(self)));
+        return addStore(RootStore.create(store, env));
       }
 
       const factory = find(
@@ -100,7 +103,7 @@ export const RendererStore = types
         item => item.name === store.storeType
       )!;
 
-      return addStore(factory.create(store as any, getEnv(self)));
+      return addStore(factory.create(store as any, env));
     },
 
     removeStore(store: IStoreNode) {

@@ -1,7 +1,7 @@
 import React from 'react';
 import Downshift, {StateChangeOptions} from 'downshift';
 import {matchSorter} from 'match-sorter';
-import debouce from 'lodash/debounce';
+import debounce from 'lodash/debounce';
 import find from 'lodash/find';
 import {
   OptionsControl,
@@ -139,7 +139,7 @@ export type InputTextRendererEvent =
   | 'enter';
 
 export interface TextProps extends OptionsControlProps, SpinnerExtraProps {
-  placeholder?: string | { [propName: string]: string; };
+  placeholder?: string | {[propName: string]: string};
   addOn?: ActionObject & {
     position?: 'left' | 'right';
     label?: string;
@@ -204,10 +204,6 @@ export default class TextControl extends React.PureComponent<
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleChange = this.handleChange.bind(this);
     this.handleStateChange = this.handleStateChange.bind(this);
-    this.loadAutoComplete = debouce(this.loadAutoComplete.bind(this), 250, {
-      trailing: true,
-      leading: false
-    });
   }
 
   static defaultProps: Partial<TextProps> = {
@@ -268,6 +264,7 @@ export default class TextControl extends React.PureComponent<
 
   componentWillUnmount() {
     this.unHook && this.unHook();
+    this.loadAutoComplete.cancel();
   }
 
   inputRef(ref: any) {
@@ -722,7 +719,7 @@ export default class TextControl extends React.PureComponent<
     return value;
   }
 
-  loadAutoComplete() {
+  loadAutoComplete = debounce(() => {
     const {formItem, autoComplete, data} = this.props;
 
     if (isEffectiveApi(autoComplete, data) && formItem) {
@@ -736,7 +733,7 @@ export default class TextControl extends React.PureComponent<
         }
       );
     }
-  }
+  }, 250);
 
   reload(subpath?: string, query?: any) {
     const reload = this.props.reloadOptions;
@@ -850,13 +847,14 @@ export default class TextControl extends React.PureComponent<
                 `TextControl-input TextControl-input--withAC`,
                 inputControlClassName,
                 setThemeClassName({
-                  ...this.props,
+                  data: this.props.data,
+                  extra: this.props.extra,
                   name: 'inputControlClassName',
                   id,
                   themeCss: themeCss || css
                 }),
                 setThemeClassName({
-                  ...this.props,
+                  data: this.props.data,
                   name: 'inputControlClassName',
                   id,
                   themeCss: themeCss || css,
@@ -1033,7 +1031,7 @@ export default class TextControl extends React.PureComponent<
     this.setState({revealPassword: !this.state.revealPassword});
   }
 
-  renderNormal(): JSX.Element {
+  renderNormal(): React.JSX.Element {
     const {
       classPrefix: ns,
       classnames: cx,
@@ -1077,13 +1075,14 @@ export default class TextControl extends React.PureComponent<
             [`TextControl-input--border${ucFirst(borderMode)}`]: borderMode
           },
           setThemeClassName({
-            ...this.props,
+            data: this.props.data,
+            extra: this.props.extra,
             name: 'inputControlClassName',
             id,
             themeCss: themeCss || css
           }),
           setThemeClassName({
-            ...this.props,
+            data: this.props.data,
             name: 'inputControlClassName',
             id,
             themeCss: themeCss || css,
@@ -1169,7 +1168,7 @@ export default class TextControl extends React.PureComponent<
     );
   }
 
-  renderBody(body: JSX.Element) {
+  renderBody(body: React.JSX.Element) {
     const {
       classnames: cx,
       className,
@@ -1207,7 +1206,7 @@ export default class TextControl extends React.PureComponent<
               `${ns}TextControl-button`,
               addOnClassName,
               setThemeClassName({
-                ...this.props,
+                data: this.props.data,
                 name: 'addOnClassName',
                 id,
                 themeCss: themeCss || css,
@@ -1225,7 +1224,7 @@ export default class TextControl extends React.PureComponent<
               `${ns}TextControl-addOn`,
               addOnClassName,
               setThemeClassName({
-                ...this.props,
+                data: this.props.data,
                 name: 'addOnClassName',
                 id,
                 themeCss: themeCss || css,
@@ -1267,7 +1266,7 @@ export default class TextControl extends React.PureComponent<
    */
   @autobind
   @supportStatic()
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const {
       options,
       source,
@@ -1278,16 +1277,20 @@ export default class TextControl extends React.PureComponent<
       env,
       classPrefix: ns
     } = this.props;
-    let input =
+    const input =
       autoComplete !== false && (source || options?.length || autoComplete)
         ? this.renderSugestMode()
         : this.renderNormal();
+
+    if (!id || !(themeCss || css)) {
+      return <>{this.renderBody(input)}</>;
+    }
 
     return (
       <>
         {this.renderBody(input)}
         <CustomStyle
-          {...this.props}
+          data={this.props.data}
           config={{
             themeCss: themeCss || css,
             classNames: [
@@ -1308,7 +1311,7 @@ export default class TextControl extends React.PureComponent<
           env={env}
         />
         <CustomStyle
-          {...this.props}
+          data={this.props.data}
           config={{
             themeCss: formatInputThemeCss(themeCss || css),
             classNames: [
@@ -1338,7 +1341,7 @@ export default class TextControl extends React.PureComponent<
         />
 
         <CustomStyle
-          {...this.props}
+          data={this.props.data}
           config={{
             themeCss: themeCss || css,
             classNames: [

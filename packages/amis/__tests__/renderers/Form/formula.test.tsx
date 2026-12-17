@@ -4,6 +4,40 @@ import '../../../src';
 import {render as amisRender} from '../../../src';
 import {makeEnv, wait} from '../../helper';
 
+test('manual calculation reads the last edit on the first click', async () => {
+  const onInit = jest.fn();
+  const {container, getByText} = render(
+    amisRender(
+      {
+        type: 'form',
+        data: {a: 1, b: 5},
+        body: [
+          {type: 'input-number', name: 'a'},
+          {type: 'input-number', name: 'sum', disabled: true},
+          {type: 'button', label: 'Calculate', target: 'calculateSum'},
+          {
+            type: 'formula',
+            id: 'calculateSum',
+            name: 'sum',
+            formula: 'a + b',
+            autoSet: false,
+            initSet: false
+          }
+        ]
+      },
+      {onInit},
+      makeEnv({})
+    )
+  );
+  const input = container.querySelector<HTMLInputElement>('input[name=a]')!;
+  const total = container.querySelector<HTMLInputElement>('input[name=sum]')!;
+  await waitFor(() => expect(onInit).toHaveBeenCalled());
+  expect(input.value).toBe('1');
+  fireEvent.change(input, {target: {value: '12'}});
+  fireEvent.click(getByText('Calculate'));
+  await waitFor(() => expect(total.value).toBe('17'));
+});
+
 test('Renderer:formula', async () => {
   const {container} = render(
     amisRender(

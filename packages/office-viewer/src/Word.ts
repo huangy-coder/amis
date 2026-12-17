@@ -34,7 +34,6 @@ import {get} from './util/get';
 import {fileTypeFromBuffer} from './util/fileType';
 import {OfficeViewer} from './OfficeViewer';
 import {RenderOptions} from './RenderOptions';
-import {parse} from 'zrender/lib/tool/color';
 import {stylesXML} from './word/parse/defaultXML/stylesXML';
 import {themeXML} from './word/parse/defaultXML/themeXML';
 import {settingsXML} from './word/parse/defaultXML/settingsXML';

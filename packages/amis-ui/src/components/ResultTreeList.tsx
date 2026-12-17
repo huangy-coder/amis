@@ -29,7 +29,7 @@ export interface ResultTreeListProps
   onChange: (value: Array<Option>, optionModified?: boolean) => void;
   placeholder: string;
   searchPlaceholder?: string;
-  itemRender: (option: Option, states: ItemRenderStates) => JSX.Element;
+  itemRender: (option: Option, states: ItemRenderStates) => React.JSX.Element;
   itemClassName?: string;
   cellRender?: (
     column: {
@@ -40,7 +40,7 @@ export interface ResultTreeListProps
     option: Option,
     colIndex: number,
     rowIndex: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export interface ItemRenderStates {

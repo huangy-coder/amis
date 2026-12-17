@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cloneDeep from 'lodash/cloneDeep';
 import isNumber from 'lodash/isNumber';
 import get from 'lodash/get';
@@ -404,6 +403,7 @@ export default class ComboControl extends React.Component<ComboProps> {
   }> = [];
 
   keys: Array<string> = [];
+  private itemsRef = React.createRef<HTMLDivElement>();
   dragTip?: HTMLElement;
   sortable?: Sortable;
   defaultValue?: any;
@@ -428,7 +428,7 @@ export default class ComboControl extends React.Component<ComboProps> {
       ...props.scaffold
     };
 
-    const {store, value, multiple, formItem, addHook} = props;
+    const {store, multiple} = props;
 
     store.config({
       multiple,
@@ -440,7 +440,10 @@ export default class ComboControl extends React.Component<ComboProps> {
     if (typeof props.perPage === 'number' && props.perPage > 0) {
       store.changePage(1, props.perPage);
     }
+  }
 
+  componentDidMount() {
+    const {formItem, store, addHook} = this.props;
     formItem && isAlive(formItem) && formItem.setSubStore(store);
     addHook && this.toDispose.push(addHook(this.flush, 'flush'));
   }
@@ -1107,56 +1110,53 @@ export default class ComboControl extends React.Component<ComboProps> {
   initDragging() {
     const ns = this.props.classPrefix;
     const submitOnChange = this.props.submitOnChange;
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}Combo-items`) as HTMLElement,
-      {
-        group: `combo-${this.id}`,
-        animation: 150,
-        handle: `.${ns}Combo-itemDrager`,
-        ghostClass: `${ns}Combo-item--dragging`,
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const value = this.props.value;
-          if (!Array.isArray(value)) {
-            return;
-          }
-          const newValue = value.concat();
-          newValue.splice(e.newIndex, 0, newValue.splice(e.oldIndex, 1)[0]);
-          this.keys.splice(e.newIndex, 0, this.keys.splice(e.oldIndex, 1)[0]);
-          this.props.onChange(newValue, submitOnChange, true);
-
-          this.props.dispatchEvent(
-            'dragEnd',
-            resolveEventData(this.props, {
-              item: newValue[e.newIndex],
-              value: newValue,
-              index: e.newIndex,
-              oldValue: value,
-              oldIndex: e.oldIndex
-            })
-          );
+    const container = this.itemsRef.current;
+    if (!container) return;
+    this.sortable = new Sortable(container, {
+      group: `combo-${this.id}`,
+      animation: 150,
+      handle: `.${ns}Combo-itemDrager`,
+      ghostClass: `${ns}Combo-item--dragging`,
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const value = this.props.value;
+        if (!Array.isArray(value)) {
+          return;
+        }
+        const newValue = value.concat();
+        newValue.splice(e.newIndex, 0, newValue.splice(e.oldIndex, 1)[0]);
+        this.keys.splice(e.newIndex, 0, this.keys.splice(e.oldIndex, 1)[0]);
+        this.props.onChange(newValue, submitOnChange, true);
+
+        this.props.dispatchEvent(
+          'dragEnd',
+          resolveEventData(this.props, {
+            item: newValue[e.newIndex],
+            value: newValue,
+            index: e.newIndex,
+            oldValue: value,
+            oldIndex: e.oldIndex
+          })
+        );
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -1736,7 +1736,10 @@ export default class ComboControl extends React.Component<ComboProps> {
             : ''
         )}
       >
-        <div className={cx(`Combo-items`, itemsWrapperClassName)}>
+        <div
+          ref={this.itemsRef}
+          className={cx(`Combo-items`, itemsWrapperClassName)}
+        >
           {Array.isArray(value) && value.length ? (
             store.getRangeByPage(value).map((value, index, thelist) => {
               index += store.offset;

@@ -31,7 +31,7 @@ export interface CalendarMobileProps extends ThemeProps, LocaleProps {
   close?: () => void;
   confirm?: (startDate?: any, endTime?: any) => void;
   onChange?: (data: any, callback?: () => void) => void;
-  footerExtra?: JSX.Element | null;
+  footerExtra?: React.JSX.Element | null;
   showViewMode?: 'years' | 'months';
   isDatePicker?: boolean;
   timeConstraints?: {

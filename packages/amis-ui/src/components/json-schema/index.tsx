@@ -21,13 +21,13 @@ export interface InputJSONSchemaItemProps extends ThemeProps, LocaleProps {
     onChange: (value: any) => void,
     schema: any,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   renderKey?: (
     value: any,
     onChange: (value: any) => void,
     schema: any,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   collapsable?: boolean;
   placeholder?: string;
   required?: boolean;
@@ -48,7 +48,7 @@ function InputJSONSchema(props: InputJSONSchemaProps, ref: any) {
     properties: {}
   };
 
-  const childRef = React.useRef<any>();
+  const childRef = React.useRef<any>(undefined);
 
   React.useImperativeHandle(ref, () => {
     return {

@@ -35,7 +35,7 @@ export interface AssociatedSelectionProps
     option: Option,
     colIndex: number,
     rowIndex: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 export interface AssociatedSelectionState {

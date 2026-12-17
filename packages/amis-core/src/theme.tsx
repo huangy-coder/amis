@@ -127,16 +127,29 @@ export interface ThemeOuterProps extends Partial<ThemeProps> {}
 export let defaultTheme: string = 'cxd';
 export const ThemeContext = React.createContext('');
 
-export function themeable<
-  T extends React.ComponentType<React.ComponentProps<T> & ThemeProps> & {
-    themeKey?: string;
-  }
->(ComposedComponent: T, methods?: Array<string>) {
-  type OuterProps = JSX.LibraryManagedAttributes<
+// 保留宿主 React 的组件和 DOM 属性类型，避免将构建时的 React 版本展开到每个声明里。
+export type WrappedComponent<T, Props> = {
+  new (props: Props): React.Component<Props> & {getWrappedInstance(): any};
+  displayName: string;
+  ComposedComponent: T;
+} & hoistNonReactStatic.NonReactStatics<T>;
+
+type ThemedProps<T extends React.JSXElementConstructor<any>> =
+  React.JSX.LibraryManagedAttributes<
     T,
     Omit<React.ComponentProps<T>, keyof ThemeProps>
   > &
     ThemeOuterProps;
+
+export type ThemedComponent<T extends React.JSXElementConstructor<any>> =
+  WrappedComponent<T, ThemedProps<T>>;
+
+export function themeable<
+  T extends React.ComponentType<React.ComponentProps<T> & ThemeProps> & {
+    themeKey?: string;
+  }
+>(ComposedComponent: T, methods?: Array<string>): ThemedComponent<T> {
+  type OuterProps = ThemedProps<T>;
 
   const result = hoistNonReactStatic(
     class extends React.Component<OuterProps> {
@@ -144,7 +157,7 @@ export function themeable<
         ComposedComponent.displayName || ComposedComponent.name
       })`;
       static contextType = ThemeContext;
-      static ComposedComponent = ComposedComponent as React.ComponentType<T>;
+      static ComposedComponent: T = ComposedComponent;
 
       constructor(props: OuterProps) {
         super(props);
@@ -158,11 +171,11 @@ export function themeable<
         }
 
         this.ref = ref;
-      }
+      };
 
       getWrappedInstance = () => {
         return this.ref;
-      }
+      };
 
       render() {
         const theme: string =
@@ -189,7 +202,7 @@ export function themeable<
         const body = (
           <ComposedComponent
             {...config.getComponentConfig(ComposedComponent.themeKey)}
-            {...(this.props as JSX.LibraryManagedAttributes<
+            {...(this.props as React.JSX.LibraryManagedAttributes<
               T,
               React.ComponentProps<T>
             >)}
@@ -219,7 +232,5 @@ export function themeable<
     });
   }
 
-  return result as typeof result & {
-    ComposedComponent: T;
-  };
+  return result;
 }

@@ -6,6 +6,7 @@ import {MainStore, EditorStoreType} from '../store/editor';
 import {EditorManager, EditorManagerConfig, PluginClass} from '../manager';
 import {reaction} from 'mobx';
 import {RenderOptions, closeContextMenus, toast} from 'amis';
+import {releaseStore, retainStore} from 'amis-core';
 import {
   PluginEventListener,
   RendererPluginAction,
@@ -162,9 +163,19 @@ export interface EditorProps extends PluginEventListener {
   richTextToken?: string;
 }
 
+// 现有插件通过 window.editorStore 访问顶层编辑器。关闭新实例时恢复上一个。
+const mountedStores: EditorStoreType[] = [];
+
 export default class Editor extends Component<EditorProps> {
-  readonly store: EditorStoreType;
-  readonly manager: EditorManager;
+  private instance?: EditorManager;
+
+  get manager(): EditorManager {
+    return this.instance!;
+  }
+
+  get store(): EditorStoreType {
+    return this.manager.store;
+  }
   readonly mainRef = React.createRef<HTMLDivElement>();
   readonly mainPreviewRef = React.createRef<HTMLDivElement>();
   readonly mainPreviewBodyRef = React.createRef<any>();
@@ -177,9 +188,7 @@ export default class Editor extends Component<EditorProps> {
   };
   isInternalChange: boolean = false;
 
-  constructor(props: EditorProps) {
-    super(props);
-
+  private initialize(props: EditorProps) {
     const {
       value,
       isSubEditor = false,
@@ -194,7 +203,7 @@ export default class Editor extends Component<EditorProps> {
     const config: EditorManagerConfig = {
       ...rest
     };
-    this.store = MainStore.create(
+    const store = MainStore.create(
       {
         isMobile: props.isMobile,
         theme: props.theme,
@@ -209,13 +218,13 @@ export default class Editor extends Component<EditorProps> {
       },
       config
     );
-    this.store.setCtx(props.ctx);
-    this.store.setSchema(value);
+    store.setCtx(props.ctx);
+    store.setSchema(value);
     if (showCustomRenderersPanel !== undefined) {
-      this.store.setShowCustomRenderersPanel(showCustomRenderersPanel);
+      store.setShowCustomRenderersPanel(showCustomRenderersPanel);
     }
 
-    this.manager = new EditorManager(config, this.store, hostManager);
+    this.instance = new EditorManager(config, store, hostManager);
 
     this.store.setGlobalEvents(
       config.actionOptions?.globalEventGetter?.(this.manager) || []
@@ -223,13 +232,9 @@ export default class Editor extends Component<EditorProps> {
 
     // 子编辑器不再重新设置 editorStore
     if (!(props.isSubEditor && (window as any).editorStore)) {
-      (window as any).editorStore = this.store;
+      mountedStores.push(store);
+      (window as any).editorStore = store;
     }
-
-    // 添加快捷键事件
-    document.addEventListener('keydown', this.handleKeyDown);
-
-    window.addEventListener('message', this.handleMessage, false);
 
     this.toDispose.push(
       reaction(
@@ -240,7 +245,7 @@ export default class Editor extends Component<EditorProps> {
           if (this.isInternalChange) {
             return;
           }
-          props.onChange(raw);
+          this.props.onChange(raw);
         }
       )
     );
@@ -252,12 +257,25 @@ export default class Editor extends Component<EditorProps> {
   }
 
   componentDidMount() {
-    const store = this.manager.store;
+    document.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('message', this.handleMessage);
+    // 仅为提交的实例创建插件和订阅。StrictMode 会重放挂载，复用原管理器。
+    if (this.instance) {
+      retainStore(this.store);
+      return;
+    }
+    this.initialize(this.props);
+    this.forceUpdate(() => this.onReady());
+  }
+
+  private onReady() {
+    const store = this.store;
     if (this.props.isSubEditor) {
       // 等待子编辑器动画结束重新获取高亮组件位置
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         store.calculateHighlightBox(store.highlightNodes.map(node => node.id));
       }, 500);
+      this.toDispose.push(() => clearTimeout(timer));
     } else {
       this.manager.trigger('init', {
         data: this.manager
@@ -300,13 +318,33 @@ export default class Editor extends Component<EditorProps> {
   }
 
   componentWillUnmount() {
-    this.props.onEditorUnmount?.(this.manager);
     document.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('message', this.handleMessage);
-    this.toDispose.forEach(fn => fn());
-    this.toDispose = [];
-    this.manager.dispose();
-    setTimeout(() => destroy(this.store), 4);
+    const store = this.store;
+    releaseStore(store, () => {
+      this.props.onEditorUnmount?.(this.manager);
+      this.toDispose.forEach(fn => fn());
+      this.toDispose = [];
+      this.manager.dispose();
+      const index = mountedStores.indexOf(store);
+      if (index !== -1) mountedStores.splice(index, 1);
+      if ((window as any).editorStore === store) {
+        (window as any).editorStore = mountedStores[mountedStores.length - 1];
+      }
+      // 子节点会在父组件之后卸载。
+      setTimeout(() => isAlive(store) && destroy(store), 4);
+    });
+  }
+
+  @autobind
+  activate() {
+    const store = this.store;
+    const index = mountedStores.indexOf(store);
+    if (index < 0 || index === mountedStores.length - 1) return;
+    // 同一页面可挂载多个设计器，插件和快捷键都应作用于最近操作的实例。
+    mountedStores.splice(index, 1);
+    mountedStores.push(store);
+    (window as any).editorStore = store;
   }
 
   // 快捷功能键
@@ -316,7 +354,12 @@ export default class Editor extends Component<EditorProps> {
     const store = manager.store;
 
     // 弹窗模式不处理
-    if (this.props.isSubEditor || this.props.readonly || store.activeElement) {
+    if (
+      mountedStores[mountedStores.length - 1] !== store ||
+      this.props.isSubEditor ||
+      this.props.readonly ||
+      store.activeElement
+    ) {
       // e.defaultPrevented // 或者已经阻止不处理
       return;
     }
@@ -618,6 +661,7 @@ export default class Editor extends Component<EditorProps> {
   }
 
   render() {
+    if (!this.instance) return null;
     const {
       preview,
       isMobile,
@@ -640,6 +684,8 @@ export default class Editor extends Component<EditorProps> {
     return (
       <div
         ref={this.mainRef}
+        onPointerDownCapture={this.activate}
+        onFocusCapture={this.activate}
         className={cx(
           'ae-Editor',
           {

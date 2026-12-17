@@ -1,6 +1,8 @@
 import {
   types,
   getParent,
+  getSnapshot,
+  cast,
   SnapshotIn,
   IAnyModelType,
   isAlive,
@@ -103,7 +105,8 @@ export const Column = types
     type: types.optional(types.string, 'plain'),
     name: types.maybe(types.string),
     value: types.frozen(),
-    id: '',
+    // updateColumns 已为同一列保留 id。复用实例，避免 React 比较旧 props 时读取失效的列。
+    id: types.optional(types.identifier, guid),
     groupName: '',
     toggled: false,
     toggable: true,
@@ -605,6 +608,15 @@ export const TableStore = iRendererStore
     theadHeight: 0,
     persistKey: ''
   })
+  .views(self => ({
+    // 虚拟表格只创建窗口内的行实例。统计和事件数据读取快照，避免遍历时实例化整张表。
+    get flatRowSnapshots() {
+      if (self.isNested || self.rows.length <= self.lazyRenderAfter)
+        return null;
+      const rows = getSnapshot(self.rows);
+      return rows.some(row => row.children.length) ? null : rows;
+    }
+  }))
   .views(self => {
     function getColumnsExceptBuiltinTypes() {
       return self.columns.filter(
@@ -702,39 +714,52 @@ export const TableStore = iRendererStore
       return getToggableColumns().filter(item => item.toggled);
     }
 
-    function getModifiedRows(rows: IRow[] = [], modifiedRows: IRow[] = []) {
-      rows = rows && rows.length ? rows : self.rows;
-      rows.forEach((item: IRow) => {
-        if (item.children && item.children.length) {
-          getModifiedRows(item.children, modifiedRows);
-        }
-        let diff = difference(item.data, item.pristine);
-        let hasDifference = Object.keys(diff).length;
-        if (hasDifference) {
-          modifiedRows.push(item);
-        }
+    function findRow(predicate: (item: SRow) => boolean): IRow | null {
+      const snapshots = self.flatRowSnapshots;
+      if (!snapshots) return findTree<IRow>(self.rows, predicate);
+      const index = snapshots.findIndex(predicate);
+      return index < 0 ? null : self.rows[index];
+    }
+
+    function matchingRows(predicate: (item: SRow) => boolean) {
+      const snapshots = self.flatRowSnapshots;
+      if (!snapshots) return null;
+      const rows: IRow[] = [];
+      snapshots.forEach((item, index) => {
+        if (predicate(item)) rows.push(self.rows[index]);
       });
-      return modifiedRows;
+      return rows;
     }
 
-    function getModified() {
-      return getModifiedRows().length;
+    function isModified({data, pristine}: SRow) {
+      return (
+        data !== pristine && Object.keys(difference(data, pristine)).length > 0
+      );
     }
 
-    function getMovedRows() {
-      return flattenTree(self.rows).filter((item: IRow) => item.moved);
+    function getModifiedRows(rows: IRow[], result: IRow[] = []) {
+      rows.forEach(item => {
+        if (item.children.length) getModifiedRows(item.children, result);
+        if (isModified(item)) result.push(item);
+      });
+      return result;
     }
 
-    function getMoved() {
-      return getMovedRows().length;
-    }
-
-    function getHovedRow(): IRow | undefined {
-      return flattenTree<IRow>(self.rows).find((item: IRow) => item.isHover);
+    function getUnSelectedItems() {
+      const rows = self.flatRowSnapshots;
+      if (rows) {
+        if (!self.selectedRows.length) return rows.map(row => row.data);
+        const selected = new Set(getSnapshot(self.selectedRows));
+        return rows.filter(row => !selected.has(row.id)).map(row => row.data);
+      }
+      return getUnSelectedRows().map(row => row.data);
     }
 
     function getUnSelectedRows() {
-      return flattenTree<IRow>(self.rows).filter((item: IRow) => !item.checked);
+      const rows = flattenTree<IRow>(self.rows);
+      return self.selectedRows.length
+        ? rows.filter((item: IRow) => !item.checked)
+        : rows;
     }
 
     function hasColumnHidden() {
@@ -916,6 +941,11 @@ export const TableStore = iRendererStore
         if (selectionUpperLimit !== Infinity) {
           return (self as ITableStore).isSelectionThresholdReached;
         }
+        if (!self.itemCheckableOn && self.flatRowSnapshots) {
+          if (self.selectedRows.length < self.rows.length) return false;
+          const selected = new Set(getSnapshot(self.selectedRows));
+          return self.flatRowSnapshots.every(row => selected.has(row.id));
+        }
         // 只要selectedRows中包含checkableRows中的全部数据，就认为是全选
         return (self as ITableStore).checkableRows.every(item =>
           self.selectedRows.includes(item)
@@ -938,12 +968,14 @@ export const TableStore = iRendererStore
       },
 
       get modified() {
-        return getModified();
+        return this.modifiedRows.length;
       },
 
       get modifiedRows() {
-        return getModifiedRows();
+        return matchingRows(isModified) ?? getModifiedRows(self.rows);
       },
+
+      getUnSelectedItems,
 
       get unSelectedRows() {
         return getUnSelectedRows();
@@ -962,15 +994,18 @@ export const TableStore = iRendererStore
       },
 
       get moved() {
-        return getMoved();
+        return this.movedRows.length;
       },
 
       get movedRows() {
-        return getMovedRows();
+        return (
+          matchingRows(row => row.index !== row.newIndex) ??
+          flattenTree<IRow>(self.rows).filter(row => row.moved)
+        );
       },
 
       get hoverRow() {
-        return getHovedRow();
+        return findRow(row => !!row.isHover) ?? undefined;
       },
 
       /** 已选择item是否达到数量上限 */
@@ -997,8 +1032,10 @@ export const TableStore = iRendererStore
         return getColumnGroup();
       },
 
+      findRow,
+
       getRowById(id: string) {
-        return findTree(self.rows, item => item.id === id);
+        return findRow(item => item.id === id);
       },
 
       getItemsByName(name: string): any {
@@ -1014,6 +1051,7 @@ export const TableStore = iRendererStore
 
       getExpandedRows() {
         const list: Array<IRow> = [];
+        if (!self.expandedRows.length) return list;
 
         eachTree(self.rows, i => {
           if (self.expandedRows.includes(i.id)) {
@@ -1120,8 +1158,8 @@ export const TableStore = iRendererStore
         const context = {
           selectedItems: self.selectedRows.map(item => item.data),
           selectedIndexes: self.selectedRows.map(item => item.path),
-          items: self.rows.map(item => item.data),
-          unSelectedItems: this.unSelectedRows.map(item => item.data)
+          items: (self.flatRowSnapshots ?? self.rows).map(item => item.data),
+          unSelectedItems: getUnSelectedItems()
         };
 
         // 如果是前端分页情况，需要根据全量数据计算
@@ -1155,7 +1193,7 @@ export const TableStore = iRendererStore
       },
 
       getItemById(id: string) {
-        return findTree(self.rows, item => item.id === id) as IRow;
+        return findRow(item => item.id === id) as IRow;
       }
     };
   })
@@ -1622,8 +1660,8 @@ export const TableStore = iRendererStore
       }
 
       let allMatched = replaceRow(arr, reUseRow);
-      self.isNested = self.rows.some(
-        item => item.children.length || (item.defer && !item.loaded)
+      self.isNested = arr.some(
+        item => !!item.children?.length || !!(item.defer && !item.loaded)
       );
 
       if (!allMatched) {
@@ -1666,7 +1704,7 @@ export const TableStore = iRendererStore
     }
 
     // 获取所有层级的子节点id
-    function getExpandAllRows(arr: Array<SRow>): string[] {
+    function getExpandAllRows(arr: readonly SRow[]): string[] {
       return arr.reduce((result: string[], current) => {
         result.push(current.id);
 
@@ -1684,11 +1722,14 @@ export const TableStore = iRendererStore
         self.rows.replace(arr.map(item => Row.create(item)));
         return false;
       } else if (reUseRow === 'match') {
-        const rows = self.falttenedRows;
+        const rows = new Map<string, IRow>();
+        self.falttenedRows.forEach(row => {
+          if (!rows.has(row.id)) rows.set(row.id, row);
+        });
         let allMatched = true;
         self.rows.replace(
           arr.map(item => {
-            const exist = rows.find(row => row.id === item.id);
+            const exist = rows.get(item.id);
             if (exist) {
               exist.replaceWith(item);
               return exist;
@@ -1701,25 +1742,22 @@ export const TableStore = iRendererStore
         return allMatched;
       }
 
-      const pool = arr.concat();
-
       // 把多的删了先
       if (self.rows.length > arr.length) {
         self.rows.splice(arr.length, self.rows.length - arr.length);
       }
 
-      let index = 0;
       const len = self.rows.length;
-      while (pool.length) {
-        const item = pool.shift()!;
-
-        if (index < len) {
-          self.rows[index].replaceWith(item);
-        } else {
-          const row = Row.create(item);
-          self.rows.push(row);
-        }
-        index++;
+      for (let i = 0; i < len; i++) {
+        self.rows[i].replaceWith(arr[i]);
+      }
+      // MST 每次变更数组都要读取已有子节点，逐行 push 会反复遍历前面的行。
+      if (len < arr.length) {
+        self.rows.spliceWithArray(
+          len,
+          0,
+          cast<typeof self.rows>(arr.slice(len))
+        );
       }
 
       return false;
@@ -1729,30 +1767,13 @@ export const TableStore = iRendererStore
       self.selectedRows.clear();
 
       selected.forEach(item => {
-        let resolved = findTree(
-          self.rows,
-          a => a.pristine === item || a.data === item
-        );
-
-        // 先严格比较，
-        if (!resolved) {
-          resolved = findTree(self.rows, a => {
-            const selectValue = item[valueField || 'value'];
-            const itemValue = a.pristine[valueField || 'value'];
-            return selectValue === itemValue;
-          });
-        }
-
-        // 再宽松比较
-        if (!resolved) {
-          resolved = findTree(self.rows, a => {
-            const selectValue = item[valueField || 'value'];
-            const itemValue = a.pristine[valueField || 'value'];
-            return selectValue == itemValue;
-          });
-        }
-
-        resolved && self.selectedRows.push(resolved as any);
+        // 依次使用对象引用、字段值严格相等、字段值宽松相等匹配。
+        const field = valueField || 'value';
+        const resolved =
+          self.findRow(a => a.pristine === item || a.data === item) ??
+          self.findRow(a => item[field] === a.pristine[field]) ??
+          self.findRow(a => item[field] == a.pristine[field]);
+        if (resolved) self.selectedRows.push(resolved);
       });
 
       updateCheckDisable();
@@ -1900,11 +1921,29 @@ export const TableStore = iRendererStore
       lastCheckedRow = row;
     }
 
+    function setHoverRow(id: string) {
+      const rows = self.flatRowSnapshots;
+      if (rows) {
+        rows.forEach((row, index) => {
+          const hover = row.id === id;
+          if (row.isHover !== hover) self.rows[index].setIsHover(hover);
+        });
+      } else {
+        eachTree<IRow>(self.rows, row => row.setIsHover(row.id === id));
+      }
+    }
+
     function updateCheckDisable() {
       if (!self.data) {
         return;
       }
       const maxLength = self.getSelectionUpperLimit();
+      if (
+        maxLength > self.selectedRows.length &&
+        self.flatRowSnapshots?.every(row => !row.checkdisable)
+      ) {
+        return;
+      }
       const selectedItems = self.selectedRows.map(item => item.data);
 
       self.selectedRows.map(item => item.setCheckdisable(false));
@@ -2114,6 +2153,7 @@ export const TableStore = iRendererStore
       syncTableWidth,
       initRows,
       updateSelected,
+      setHoverRow,
       toggleAll,
       getSelectedRows,
       toggle,

@@ -17,6 +17,14 @@ SDK 版本适合对前端或 React 不了解的开发者，它不依赖 npm 及 
 1. github 的 [releases](https://github.com/baidu/amis/releases)，文件是 sdk.tar.gz。
 1. 使用 `npm i amis` 来下载，在 `node_modules\amis\sdk` 目录里就能找到。
 
+本分支的 SDK 内置 React 19.3.1，无需页面再引入 React。部署时保留整个 SDK 目录，每个页面只选择一个脚本入口。使用历史版本时，请以下载包中实际提供的文件为准。
+
+| 入口 | 适用场景 |
+| --- | --- |
+| `sdk.js` | 默认入口，按需请求常用渲染器和扩展模块 |
+| `sdk-lite.js` | 表单、表格等常见页面，内置常用渲染器，少一次网络请求 |
+| `sdk-full.js` | 需要预加载全部顶层 JS 模块的页面。仍需保留字体、主题、Worker 和 Monaco 等文件 |
+
 新建一个 hello.html 文件，内容如下：
 
 ```html
@@ -34,10 +42,6 @@ SDK 版本适合对前端或 React 不了解的开发者，它不依赖 npm 及 
     <link rel="stylesheet" href="sdk.css" />
     <link rel="stylesheet" href="helper.css" />
     <link rel="stylesheet" href="iconfont.css" />
-    <!-- 这是默认主题所需的，如果是其他主题则不需要 -->
-    <!-- 从 1.1.0 开始 sdk.css 将不支持 IE 11，如果要支持 IE11 请引用这个 css，并把前面那个删了 -->
-    <!-- <link rel="stylesheet" href="sdk-ie11.css" /> -->
-    <!-- 不过 amis 开发团队几乎没测试过 IE 11 下的效果，所以可能有细节功能用不了，如果发现请报 issue -->
     <style>
       html,
       body,
@@ -288,16 +292,14 @@ amisScoped.doAction(
 可以通过 amisScoped 对象的 updateProps 方法来更新下发到 amis 的属性。
 
 ```ts
-amisScoped.updateProps(
-  {
-    // 新的属性对象
-  } /*, () => {} 更新回调 */
-);
+amisScoped.updateProps({data: {status: 'approved'}}, () => {
+  // 此时可以读取更新后的页面内容。
+});
 ```
 
 ### 更新配置
 
-可以通过 amisScoped 对象的 udpateSchema 方法来更新更新内容配置。
+可以通过 amisScoped 对象的 `updateSchema` 方法更新页面配置。
 
 ```js
 let amisJSON = {
@@ -349,9 +351,11 @@ amisScoped.unmount();
 
 初始项目请参考 <https://github.com/aisuda/amis-react-starter>。
 
-如果在已有项目中，React 版本需要是 `>=16.8.6`，mobx 需要 `^4.5.0`。
+本分支的组件库支持 `react` 和 `react-dom` 的版本范围为 `^18.3.1 || ^19.0.0`，开发环境默认使用 19.3.1。已有项目可以先升级到 18.3.1，再迁移到 19。请让两个包版本一致，应用和组件库共用同一份 React。
 
-amis 1.6.5 及以上版本支持 React 17。
+状态管理依赖随组件库安装。自定义渲染器若直接使用这些库，请同步检查 MobX 6、mobx-react 9 和 mobx-state-tree 7 的兼容性。使用旧版 amis 时，以该版本的 `package.json` 为准。
+
+使用 [React StrictMode](https://react.dev/reference/react/StrictMode) 时，开发环境可能重复执行挂载和清理。自定义组件应在挂载后注册事件和订阅，在卸载时解绑。避免在构造函数里向全局对象注册实例。建议用一次挂载、卸载和重新挂载来检查是否有重复请求或残留监听器。
 
 ### 安装
 
@@ -450,7 +454,7 @@ import 'amis/sdk/iconfont.css';
 ```
 
 > 上面只是示例，请根据自己的项目结构调整引用路径
-> 如果要支持 IE 11 请引入 amis/sdk/cxd-ie11.css，但这样就没法支持 CSS 变量了
+> 当前构建以 ES2020 为目标，IE 11 无法运行。旧版样式文件仅用于兼容已有的资源引用。
 
 2. 渲染器使用配置主题
 
@@ -487,6 +491,7 @@ npm i axios copy-to-clipboard
 
 ```tsx
 import * as React from 'react';
+import {createRoot} from 'react-dom/client';
 import axios from 'axios';
 import copy from 'copy-to-clipboard';
 
@@ -499,7 +504,6 @@ class MyComponent extends React.Component<any, any> {
     let theme = 'cxd';
     let locale = 'zh-CN';
 
-    // 请勿使用 React.StrictMode，目前还不支持
     return (
       <div>
         <p>通过 amis 渲染页面</p>
@@ -520,7 +524,7 @@ class MyComponent extends React.Component<any, any> {
           {
             // props...
             // locale: 'en-US' // 请参考「多语言」的文档
-            // scopeRef: (ref: any) => (amisScoped = ref)  // 功能和前面 SDK 的 amisScoped 一样
+            // scopeRef: (ref: any) => { amisScoped = ref; } // 功能和前面 SDK 的 amisScoped 一样
           },
           {
             // 下面三个接口必须实现
@@ -617,12 +621,17 @@ class MyComponent extends React.Component<any, any> {
     );
   }
 }
+
+// 独立页面的入口。已有 React 应用直接渲染 <MyComponent /> 即可。
+const root = createRoot(document.getElementById('root')!);
+root.render(<MyComponent />);
+// 页面卸载时调用 root.unmount()。
 ```
 
-render 有三个参数，后面会详细说明这三个参数内的属性
+上面示例中的 `renderAmis` 接收三个参数，分别是页面配置、属性和环境选项。
 
-```js
-(schema, props, env) => JSX.Element;
+```tsx
+const page: React.JSX.Element = renderAmis(schema, props, env);
 ```
 
 ### schema

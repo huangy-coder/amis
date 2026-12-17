@@ -141,7 +141,7 @@ export default class Panel<
     props.mobileUI && props.collapsible && (this.state.collapsed = true);
   }
 
-  renderBody(): JSX.Element | null {
+  renderBody(): React.JSX.Element | null {
     const {
       type,
       className,

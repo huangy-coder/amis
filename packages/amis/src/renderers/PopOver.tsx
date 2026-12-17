@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import {RendererProps} from 'amis-core';
 import cx from 'classnames';
 import hoistNonReactStatic from 'hoist-non-react-statics';
@@ -43,6 +43,8 @@ export const HocPopOver =
   (Component: React.ComponentType<any>): any => {
     let lastOpenedInstance: PopOverComponent | null = null;
     class PopOverComponent extends React.Component<PopOverProps, PopOverState> {
+      private host = new DomRef();
+
       target: HTMLElement;
       timer: ReturnType<typeof setTimeout>;
       static ComposedComponent = Component;
@@ -192,10 +194,10 @@ export const HocPopOver =
 
         const content = render('popover-detail', this.buildSchema(), {
           className: cx(popOver && (popOver as SchemaPopOverObject).className)
-        }) as JSX.Element;
+        }) as React.JSX.Element;
 
         if (!popOverContainer) {
-          popOverContainer = () => findDOMNode(this);
+          popOverContainer = () => this.host.current;
         }
 
         const selectClassName = this.getClassName();
@@ -305,7 +307,7 @@ export const HocPopOver =
           triggerProps.onClick = this.openPopOver;
         }
 
-        return (
+        return this.host.wrap(
           <Component
             {...this.props}
             className={cx(`Field--popOverAble`, className, {

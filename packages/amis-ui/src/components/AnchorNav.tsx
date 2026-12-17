@@ -50,7 +50,7 @@ export interface AnchorNavProps extends ThemeProps {
   sectionRender?: (
     section: AnchorNavSectionProps,
     props?: AnchorNavProps
-  ) => JSX.Element; // 锚点区域渲染器
+  ) => React.JSX.Element; // 锚点区域渲染器
   onSelect?: (key: string | number) => void; // 选中回调方法
   direction?: 'vertical' | 'horizontal'; // 导航方向
   children?: React.ReactNode | Array<React.ReactNode>;
@@ -67,7 +67,7 @@ export class AnchorNav extends React.Component<AnchorNavProps> {
   };
 
   // 滚动区域DOM
-  contentDom: React.RefObject<HTMLDivElement> = React.createRef();
+  contentDom = React.createRef<HTMLDivElement>();
 
   // 后代节点观察器
   observer: IntersectionObserver;

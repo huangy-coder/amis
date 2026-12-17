@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cloneDeep from 'lodash/cloneDeep';
 import uniq from 'lodash/uniq';
 import {
@@ -64,8 +63,6 @@ export class CRUDFiltersControl extends React.Component<
   CRUDFiltersControlProps,
   CRUDFiltersControlState
 > {
-  dom?: HTMLElement;
-
   constructor(props: CRUDFiltersControlProps) {
     super(props);
     this.state = {
@@ -76,7 +73,6 @@ export class CRUDFiltersControl extends React.Component<
   }
 
   componentDidMount(): void {
-    this.dom = findDOMNode(this) as HTMLElement;
     this.initOptions();
   }
 

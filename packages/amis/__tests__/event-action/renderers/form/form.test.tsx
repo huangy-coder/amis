@@ -1,9 +1,8 @@
 import React = require('react');
-import * as renderer from 'react-test-renderer';
 import {fireEvent, render, waitFor} from '@testing-library/react';
 import '../../../../src';
 import {render as amisRender} from '../../../../src';
-import {makeEnv, wait} from '../../../helper';
+import {waitForLoadingToFinish, makeEnv, wait} from '../../../helper';
 
 test('doAction:form validate', async () => {
   const notify = jest.fn();
@@ -690,6 +689,7 @@ test('doAction:form reset', async () => {
     );
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 
   await waitFor(() => {
@@ -704,6 +704,7 @@ test('doAction:form reset', async () => {
     );
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 

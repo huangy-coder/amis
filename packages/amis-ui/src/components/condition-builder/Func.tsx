@@ -130,7 +130,7 @@ export class ConditionFunc extends React.Component<ConditionFuncProps> {
                   fieldClassName,
                   isOpened ? 'is-active' : ''
                 )}
-                ref={ref}
+                elementRef={ref}
                 allowInput={false}
                 result={func}
                 onResultChange={noop}

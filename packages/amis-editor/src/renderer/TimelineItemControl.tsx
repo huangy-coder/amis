@@ -2,7 +2,6 @@
  * @file Timeline组件节点的可视化编辑控件
  */
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import uniqBy from 'lodash/uniqBy';
 import Sortable from 'sortablejs';
@@ -276,7 +275,7 @@ export default class TimelineItemControl extends React.Component<
   @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -284,43 +283,38 @@ export default class TimelineItemControl extends React.Component<
     this.drag = ref;
   }
 
-  initDragging() {
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector('.ae-TimelineItemControl-content') as HTMLElement,
-      {
-        group: 'TimelineItemControlGroup',
-        animation: 150,
-        handle: '.ae-TimelineItemControlItem-dragBar',
-        ghostClass: 'ae-TimelineItemControlItem--dragging',
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const items = this.state.items.concat();
-
-          items[e.oldIndex] = items.splice(e.newIndex, 1, items[e.oldIndex])[0];
-
-          this.setState({items}, () => this.onChange());
+  initDragging(list: HTMLElement) {
+    this.sortable = new Sortable(list, {
+      group: 'TimelineItemControlGroup',
+      animation: 150,
+      handle: '.ae-TimelineItemControlItem-dragBar',
+      ghostClass: 'ae-TimelineItemControlItem--dragging',
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const items = this.state.items.concat();
+
+        items[e.oldIndex] = items.splice(e.newIndex, 1, items[e.oldIndex])[0];
+
+        this.setState({items}, () => this.onChange());
       }
-    );
+    });
   }
 
   destroyDragging() {

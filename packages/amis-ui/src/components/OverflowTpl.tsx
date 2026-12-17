@@ -4,7 +4,7 @@
  */
 
 import React, {useState, useEffect, useRef, useCallback} from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import omit from 'lodash/omit';
 import {themeable, isObject} from 'amis-core';
 import TooltipWrapper from './TooltipWrapper';
@@ -47,7 +47,7 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
   } = props;
   const [ellipsisAvtived, setEllipsisAvtived] = useState(false);
   const [innerText, setInnerText] = useState('');
-  const innerRef = useRef<Element | React.ReactInstance>(null);
+  const host = React.useMemo(() => new DomRef(), []);
   const defaultTooltip = tooltip
     ? typeof tooltip === 'string'
       ? {content: tooltip}
@@ -69,7 +69,7 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
           : false
       );
     },
-    [innerRef.current]
+    [host.current]
   );
   const onMutation = useCallback(
     (mutations: MutationRecord[]) => {
@@ -112,10 +112,7 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
 
   /** 监听目标元素的DOM变化 */
   useEffect(() => {
-    const element =
-      innerRef.current instanceof React.Component
-        ? (findDOMNode(innerRef.current) as Element)
-        : innerRef.current;
+    const element = host.current;
 
     if (element) {
       const observer = new MutationObserver(onMutation);
@@ -129,14 +126,11 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
     }
 
     return;
-  }, [innerRef.current]);
+  }, [host.current]);
 
   /** 监听目标元素的尺寸变化 */
   useEffect(() => {
-    const element =
-      innerRef.current instanceof React.Component
-        ? (findDOMNode(innerRef.current) as Element)
-        : innerRef.current;
+    const element = host.current;
 
     if (element) {
       const observer = new ResizeObserver(onResize);
@@ -145,15 +139,14 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
     }
 
     return;
-  }, [innerRef.current]);
+  }, [host.current]);
 
   const WrapComponent = inline !== false ? 'span' : 'div';
   const showTooltip = ellipsisAvtived && normalizedTooltip;
   const Body = React.isValidElement(children) ? (
-    React.cloneElement(children as React.ReactElement, {ref: innerRef})
+    children
   ) : (
     <WrapComponent
-      ref={innerRef as React.RefObject<HTMLDivElement>}
       className={cx('OverflowTpl', className, {
         'OverflowTpl--with-tooltip': showTooltip
       })}
@@ -162,20 +155,18 @@ const OverflowTpl: React.FC<OverflowTplProps> = props => {
     </WrapComponent>
   );
 
-  return showTooltip ? (
-    <TooltipWrapper
-      {...omit(props, ['className', 'inline', 'targetSelector', 'children'])}
-      tooltip={normalizedTooltip}
-    >
-      {Body}
-    </TooltipWrapper>
-  ) : (
-    Body
+  return host.wrap(
+    showTooltip ? (
+      <TooltipWrapper
+        {...omit(props, ['className', 'inline', 'targetSelector', 'children'])}
+        tooltip={normalizedTooltip}
+      >
+        {Body}
+      </TooltipWrapper>
+    ) : (
+      Body
+    )
   );
-};
-
-OverflowTpl.defaultProps = {
-  inline: true
 };
 
 export default themeable(OverflowTpl);

@@ -221,7 +221,7 @@ export interface ImageThumbProps
   onEnlarge?: (info: ImageThumbProps) => void;
   index?: number;
   onLoad?: React.EventHandler<any>;
-  overlays?: JSX.Element;
+  overlays?: React.JSX.Element;
   imageControlClassName?: string;
   imageContentClassName?: string;
   titleControlClassName?: string;
@@ -775,10 +775,8 @@ export class ImageField extends React.Component<
 export class ImageFieldRenderer extends ImageField {
   static contextType = ScopedContext;
 
-  constructor(props: ImageFieldProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

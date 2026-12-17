@@ -9,6 +9,7 @@ yarn.lock
 # Folders
 .idea/
 .sass-cache
+/.cache/amis-benchmark/
 gh_pages
 _site
 **/node_modules
@@ -34,6 +35,8 @@ tsconfig.tsbuildinfo
 lerna-debug.log
 .rollup.cache
 package-lock.json
+!/package-lock.json
+!/packages/office-viewer/package-lock.json
 revision.json
 **/revision.json
 ~$*

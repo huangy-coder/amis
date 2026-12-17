@@ -1,86 +1,93 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Renderers:Action [actionType = "link"] show active class 1`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-default a"
-  onClick={[Function]}
-  type="button"
->
-  <span>
-    123
-  </span>
-</button>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-default a"
+    type="button"
+  >
+    <span>
+      123
+    </span>
+  </button>
+</div>
 `;
 
 exports[`Renderers:Action [actionType = "link"] show active class 2`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-default a is-active"
-  onClick={[Function]}
-  type="button"
->
-  <span>
-    123
-  </span>
-</button>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-default a is-active"
+    type="button"
+  >
+    <span>
+      123
+    </span>
+  </button>
+</div>
 `;
 
 exports[`Renderers:Action MenuItem changes class when actived & disabled 1`] = `
-<a
-  className="a"
-  onClick={[Function]}
->
-  <span>
-    123
-  </span>
-</a>
+<div>
+  <a
+    class="a"
+  >
+    <span>
+      123
+    </span>
+  </a>
+</div>
 `;
 
 exports[`Renderers:Action MenuItem changes class when actived & disabled 2`] = `
-<a
-  className="a is-active"
-  onClick={[Function]}
->
-  <span>
-    233
-  </span>
-</a>
+<div>
+  <a
+    class="a is-active"
+  >
+    <span>
+      233
+    </span>
+  </a>
+</div>
 `;
 
 exports[`Renderers:Action MenuItem changes class when actived & disabled 3`] = `
-<a
-  className="a is-active"
-  disabled={true}
-  onClick={[Function]}
->
-  <span>
-    233
-  </span>
-</a>
+<div>
+  <a
+    class="a is-active"
+    disabled=""
+  >
+    <span>
+      233
+    </span>
+  </a>
+</div>
 `;
 
 exports[`Renderers:Action MenuItem display icon 1`] = `
-<a
-  className="a"
-  onClick={[Function]}
->
-  <span>
-    123
-  </span>
-</a>
+<div>
+  <a
+    class="a"
+  >
+    <span>
+      123
+    </span>
+  </a>
+</div>
 `;
 
 exports[`Renderers:Action MenuItem display icon 2`] = `
-<a
-  className="a"
-  onClick={[Function]}
->
-  <i
-    className="fa fa-cloud cxd-Button-icon fa fa-cloud"
-  />
-  <span>
-    123
-  </span>
-</a>
+<div>
+  <a
+    class="a"
+  >
+    <i
+      class="fa fa-cloud cxd-Button-icon fa fa-cloud"
+    />
+    <span>
+      123
+    </span>
+  </a>
+</div>
 `;
 
 exports[`Renderers:Action all levels 1`] = `
@@ -291,71 +298,78 @@ exports[`Renderers:Action as container 1`] = `
 `;
 
 exports[`Renderers:Action custom activeClass 1`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-default a"
-  onClick={[Function]}
-  type="button"
->
-  <span>
-    123
-  </span>
-</button>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-default a"
+    type="button"
+  >
+    <span>
+      123
+    </span>
+  </button>
+</div>
 `;
 
 exports[`Renderers:Action custom activeClass 2`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-default a custom-active"
-  onClick={[Function]}
-  type="button"
->
-  <span>
-    123
-  </span>
-</button>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-default a custom-active"
+    type="button"
+  >
+    <span>
+      123
+    </span>
+  </button>
+</div>
 `;
 
 exports[`Renderers:Action display size[xs, sm, md, lg] 1`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-xs"
-  onClick={[Function]}
-  type="button"
-/>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-xs"
+    type="button"
+  />
+</div>
 `;
 
 exports[`Renderers:Action display size[xs, sm, md, lg] 2`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-sm"
-  onClick={[Function]}
-  type="button"
-/>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-sm"
+    type="button"
+  />
+</div>
 `;
 
 exports[`Renderers:Action display size[xs, sm, md, lg] 3`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-md"
-  onClick={[Function]}
-  type="button"
-/>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-md"
+    type="button"
+  />
+</div>
 `;
 
 exports[`Renderers:Action display size[xs, sm, md, lg] 4`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-lg"
-  onClick={[Function]}
-  type="button"
-/>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-lg"
+    type="button"
+  />
+</div>
 `;
 
 exports[`Renderers:Action download shortcut 1`] = `
-<button
-  className="cxd-Button cxd-Button--default cxd-Button--size-default"
-  onClick={[Function]}
-  type="button"
->
-  <span>
-    123
-  </span>
-</button>
+<div>
+  <button
+    class="cxd-Button cxd-Button--default cxd-Button--size-default"
+    type="button"
+  >
+    <span>
+      123
+    </span>
+  </button>
+</div>
 `;
 
 exports[`Renderers:Action tooltip 1`] = `

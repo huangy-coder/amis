@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import Sortable from 'sortablejs';
 import {
@@ -562,16 +561,16 @@ export class EventControl extends React.Component<
   @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
     this.drag = ref;
   }
 
-  initDragging() {
+  initDragging(dom: HTMLElement | null | undefined = this.drag) {
+    if (!dom) return;
     this.eventPanelSortMap = {};
-    const dom = findDOMNode(this) as HTMLElement;
     const {onEvent, eventPanelActive} = this.state;
     const eventPanel: object[] = Array.prototype.slice.call(
       dom.getElementsByClassName('item-content')

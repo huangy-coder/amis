@@ -8,11 +8,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        node-version: [20.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
     steps:
       - uses: n1hility/cancel-previous-runs@v3
         with:
@@ -20,17 +15,17 @@ jobs:
       - uses: actions/checkout@master
         with:
           persist-credentials: false
-      - name: Use Node.js ${{ matrix.node-version }}
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: '.nvmrc'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - name: build gh-pages
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: |
-          npm i --legacy-peer-deps
-          cd packages/office-viewer
-          npm i --legacy-peer-deps
-          cd ../../
+          npm ci
+          npm ci --prefix packages/office-viewer
           npm run build --workspaces
           sh deploy-gh-pages.sh
       - name: Deploy 🚀

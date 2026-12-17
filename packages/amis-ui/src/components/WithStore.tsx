@@ -20,7 +20,7 @@ export function withStore<K extends IAnyStateTreeNode>(
   >(ComposedComponent: T) {
     ComposedComponent = observer(ComposedComponent);
 
-    type OuterProps = JSX.LibraryManagedAttributes<
+    type OuterProps = React.JSX.LibraryManagedAttributes<
       T,
       Omit<React.ComponentProps<T>, 'store'>
     >;
@@ -53,7 +53,7 @@ export function withStore<K extends IAnyStateTreeNode>(
 
           return (
             <ComposedComponent
-              {...(this.props as JSX.LibraryManagedAttributes<
+              {...(this.props as React.JSX.LibraryManagedAttributes<
                 T,
                 React.ComponentProps<T>
               > as any)}

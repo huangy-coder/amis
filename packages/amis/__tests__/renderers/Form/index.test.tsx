@@ -1,7 +1,7 @@
 import {render, fireEvent, cleanup, waitFor} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender, ValidateError} from '../../../src';
-import {wait, makeEnv} from '../../helper';
+import {waitForLoadingToFinish, wait, makeEnv} from '../../helper';
 import {clearStoresCache} from '../../../src';
 
 // mock getComputedStyle
@@ -132,12 +132,15 @@ test('Renderer:Form:valdiate', async () => {
   });
 
   fireEvent.click(getByText('Submit'));
-  expect(container).toMatchSnapshot();
 
+  // The input may commit before revalidation clears the required error.
+  // Check the completed submit, regardless of how React batches those updates.
   await waitFor(() => {
-    expect(onSubmit).toHaveBeenCalled();
-    expect(onSubmit.mock.calls[0][0]).toMatchSnapshot();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.cxd-Form-feedback')).toBeNull();
   });
+  expect(container).toMatchSnapshot();
+  expect(onSubmit.mock.calls[0][0]).toMatchSnapshot();
 });
 
 test('Renderer:Form:remoteValidate', async () => {
@@ -328,6 +331,7 @@ test('Renderer:Form initApi', async () => {
   expect(fetcher).toHaveBeenCalled();
 
   // 通过 snapshot 可断定 initApi 返回值已经作用到了表单项上。
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 

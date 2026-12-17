@@ -488,6 +488,91 @@ test('Renderer:tabs as form item', async () => {
   expect(container).toMatchSnapshot();
 });
 
+test('form tabs mount fields for validation unless a pane opts into deferred mounting', async () => {
+  const {getByText, getByPlaceholderText, queryByPlaceholderText} = render(
+    amisRender(
+      {
+        type: 'form',
+        body: [
+          {
+            type: 'tabs',
+            tabs: [
+              {title: 'General', body: 'General options'},
+              {
+                title: 'Required',
+                body: [
+                  {
+                    type: 'input-text',
+                    name: 'requiredName',
+                    required: true,
+                    placeholder: 'Required field'
+                  }
+                ]
+              },
+              {
+                title: 'Appearance',
+                mountOnEnter: true,
+                body: [
+                  {
+                    type: 'input-text',
+                    name: 'color',
+                    placeholder: 'Optional color'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {},
+      makeEnv()
+    )
+  );
+
+  expect(getByPlaceholderText('Required field')).toBeInTheDocument();
+  expect(queryByPlaceholderText('Optional color')).toBeNull();
+  fireEvent.click(getByText('Appearance'));
+  const input = await screen.findByPlaceholderText('Optional color');
+  fireEvent.change(input, {target: {value: 'blue'}});
+  fireEvent.click(getByText('General'));
+  await waitFor(() =>
+    expect(getByText('General').closest('li')).toHaveClass('is-active')
+  );
+  fireEvent.click(getByText('Appearance'));
+  await waitFor(() =>
+    expect(getByPlaceholderText('Optional color')).toHaveValue('blue')
+  );
+  await waitFor(() =>
+    expect(getByText('Appearance').closest('li')).toHaveClass('is-active')
+  );
+  expect(getByPlaceholderText('Optional color')).toBe(input);
+});
+
+test('source tabs can opt out of lazy mounting per pane', () => {
+  const {getByText} = render(
+    amisRender(
+      {
+        type: 'page',
+        data: {items: [{name: 'One'}, {name: 'Two'}]},
+        body: {
+          type: 'tabs',
+          source: '${items}',
+          tabs: [
+            {
+              title: '${name}',
+              mountOnEnter: false,
+              body: {type: 'tpl', tpl: 'Content ${name}'}
+            }
+          ]
+        }
+      },
+      {},
+      makeEnv()
+    )
+  );
+  expect(getByText('Content Two')).toBeInTheDocument();
+});
+
 // 12. collapseOnExceed 配置超出折叠
 test('Renderer:tabs with collapseOnExceed', async () => {
   const {container, getByText} = render(

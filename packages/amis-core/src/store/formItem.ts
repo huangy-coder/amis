@@ -718,17 +718,25 @@ export const FormItemStore = StoreNode.named('FormItemStore')
     }
 
     let loadCancel: Function | null = null;
+    let optionsVersion = 0;
     const fetchOptions: (
       api: Api,
       data?: object,
       config?: fetchOptions,
-      setErrorFlag?: boolean
+      setErrorFlag?: boolean,
+      version?: number
     ) => Promise<Payload | null> = flow(function* getInitData(
       api: string,
       data: object,
       config?: fetchOptions,
-      setErrorFlag?: boolean
+      setErrorFlag?: boolean,
+      version?: number
     ) {
+      // 部分业务 fetcher 不支持取消。过期的选项请求不能改写新请求的状态。
+      const stale = () =>
+        (version !== undefined && version !== optionsVersion) ||
+        !isAlive(self) ||
+        self.disposed;
       try {
         if (loadCancel) {
           loadCancel();
@@ -745,6 +753,7 @@ export const FormItemStore = StoreNode.named('FormItemStore')
           cancelExecutor: (executor: Function) => (loadCancel = executor),
           ...config
         });
+        if (stale()) return null;
         loadCancel = null;
         let result: any = null;
 
@@ -783,13 +792,10 @@ export const FormItemStore = StoreNode.named('FormItemStore')
         self.loading = false;
         return result;
       } catch (e) {
-        const env = getEnv(self);
-
-        if (!isAlive(self) || self.disposed) {
-          return;
-        }
-
+        if (stale()) return null;
+        loadCancel = null;
         self.loading = false;
+        const env = getEnv(self);
         if (env.isCancel(e)) {
           return;
         }
@@ -821,8 +827,20 @@ export const FormItemStore = StoreNode.named('FormItemStore')
       ) => void,
       setErrorFlag?: boolean
     ) {
-      let json: Payload = yield fetchOptions(api, data, config, setErrorFlag);
-      if (!json) {
+      const version = ++optionsVersion;
+      const json: Payload = yield fetchOptions(
+        api,
+        data,
+        config,
+        setErrorFlag,
+        version
+      );
+      if (
+        !json ||
+        version !== optionsVersion ||
+        !isAlive(self) ||
+        self.disposed
+      ) {
         return null;
       }
 

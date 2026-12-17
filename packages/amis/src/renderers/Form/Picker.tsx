@@ -187,7 +187,7 @@ export default class PickerControl extends React.PureComponent<
     isFocused: false
   };
 
-  input: React.RefObject<HTMLInputElement> = React.createRef();
+  input = React.createRef<HTMLInputElement>();
   toDispose: Array<() => void> = [];
   mounted = false;
 
@@ -704,7 +704,7 @@ export default class PickerControl extends React.PureComponent<
         ? {maxTagCount, overflowTagPopover: overflowTagPopoverInCRUD}
         : {}),
       ...this.overrideCRUDProps()
-    }) as JSX.Element;
+    }) as React.JSX.Element;
   }
   @supportStatic()
   render() {

@@ -1,187 +1,216 @@
-import React, {startTransition} from 'react';
-import {ITableStore, localeable, themeable, ThemeProps} from 'amis-core';
-import {getScrollParent} from 'amis-core';
-import {resizeSensor} from 'amis-core';
-import type {IRow} from 'amis-core/lib/store/table';
+import React from 'react';
+import {
+  getScrollParent,
+  IRow,
+  ITableStore,
+  resizeSensor,
+  themeable,
+  ThemeProps
+} from 'amis-core';
+import {observer} from 'mobx-react-lite';
+import {runInAction} from 'mobx';
+import {RowHeights} from './RowHeights';
+
+interface LazyRows {
+  items: IRow[];
+  render: (from: number, to: number) => React.ReactNode;
+}
+
 export interface VirtualTableBodyProps extends ThemeProps {
-  className?: string;
-  rows: React.ReactNode[];
+  rows: React.ReactNode[] | LazyRows;
   store: ITableStore;
 }
 
+// 在 observer 内部构造窗口行，保留行样式表达式和 buildItemProps 的响应式依赖。
+const VisibleRows = observer(function VisibleRows({
+  rows,
+  from,
+  to
+}: Pick<VirtualTableBodyProps, 'rows'> & {from: number; to: number}) {
+  return (
+    <>{Array.isArray(rows) ? rows.slice(from, to) : rows.render(from, to)}</>
+  );
+});
+
 function VirtualTableBody(props: VirtualTableBodyProps) {
   const {className, rows, store, classPrefix} = props;
-  const leadingPlaceholderRef = React.useRef<HTMLTableSectionElement>(null);
-  const trailingPlaceholderRef = React.useRef<HTMLTableSectionElement>(null);
+  const leadingPlaceholderRef = React.useRef<HTMLDivElement>(null);
   const tBodyRef = React.useRef<HTMLTableSectionElement>(null);
+  const endAnchor = React.useRef<HTMLElement | null>(null);
   const [scrollTop, setScrollTop] = React.useState(0);
-  const itemHeight = React.useRef(44);
-  const sizeRef = React.useRef(20);
+  const [viewport, setViewport] = React.useState(20 * 44);
+  const [estimate, setEstimate] = React.useState(44);
+  const [, refresh] = React.useReducer(n => n + 1, 0);
+
+  const items = React.useMemo(
+    () =>
+      Array.isArray(rows)
+        ? rows.map(row => {
+            const props = (
+              row as React.ReactElement<{footableMode?: boolean; item?: IRow}>
+            )?.props;
+            // 详情行与主行共享 item，但不能复用主行高度。
+            return props?.footableMode ? undefined : props?.item;
+          })
+        : rows.items,
+    [rows]
+  );
+  // ObservableArray 在重排、截短时引用不变，rows 由 TableBody 重新创建。
+  const heights = React.useMemo(() => {
+    const index = new RowHeights(items.length, estimate);
+    const layout =
+      items === store.rows ? store.flatRowSnapshots ?? items : items;
+    layout.forEach((item, i) => {
+      if (item?.height) {
+        index.measure(i, item.height);
+      }
+    });
+    return index;
+  }, [items, estimate, rows, store]);
 
   const buffer = 10;
-  // get range
-  const [from, to] = React.useMemo(() => {
-    let from = 0;
-    let offsetHeight = 0;
+  const totalHeight = heights.offset(items.length);
+  const top = Math.max(0, Math.min(scrollTop, totalHeight - viewport));
+  let from = Math.max(0, heights.indexAt(top) - buffer);
+  let to = Math.min(items.length, heights.indexAt(top + viewport) + 1 + buffer);
 
-    for (let i = 0, len = rows.length; i < len; i++) {
-      const row = rows[from] as React.ReactElement;
-      const item = row?.props?.item;
-      const height = item?.height || itemHeight.current;
-      if (offsetHeight + height > scrollTop) {
-        break;
-      }
-      offsetHeight += height;
-      from++;
+  // 若边界切过合并单元格，将整个单元格纳入 [from, to)。
+  if (store.combineNum) {
+    while (from > 0 && Object.values(items[from]?.rowSpans || {}).includes(0)) {
+      from--;
     }
-
-    from = Math.max(0, from - buffer);
-    let to = Math.min(from + sizeRef.current + buffer * 2, rows.length);
-
-    if (store.combineNum) {
-      // 开头的 rowSpan 如果有 0 的话，继续往上找，直到找到没有 0 的为止
-      // 如果有 0 意味着这个单元格是被上面的单元格合并了的，要保证 table 的完整性需要这么处理
-      while (from > 0) {
-        const row = rows[from] as React.ReactElement;
-        const item = row?.props?.item;
-        if (
-          Object.values(item?.rowSpans || {}).some(
-            (value: number) => value === 0
-          )
-        ) {
-          from--;
-          continue;
-        }
-        break;
-      }
-
-      // 保障表格渲染的完整性，不能因为滚动位置的原因把 rowspan 切断了
-      let index = to;
-      for (; index >= from; index--) {
-        const row = rows[index] as React.ReactElement;
-        const item = row?.props?.item;
-        const rowSpan = Math.max(
-          1,
-          ...(Object.values(item?.rowSpans || {}) as Array<number>)
-        );
-        if (rowSpan > 1) {
-          to = Math.max(to, index + rowSpan);
-        }
-      }
+    for (let i = from; i < to; i++) {
+      const spans = Object.values(items[i]?.rowSpans || {}) as number[];
+      to = Math.min(items.length, Math.max(to, i + Math.max(1, ...spans)));
     }
-    return [from, to];
-  }, [rows, scrollTop]);
+  }
 
-  // get visible rows
-  const [visibleRows, offsetHeight, totalHeight, virtualHeight] =
-    React.useMemo(() => {
-      let offsetHeight = 0;
-      let totalHeight = 0;
-      let virtualHeight = 0;
-      offsetHeight = 0;
-      rows.forEach((item, index) => {
-        const row: IRow = (item as React.ReactElement)?.props?.item;
-        const height = row?.height || itemHeight.current;
+  // React 18 的外部 store 更新会抢先于滚动状态提交。先提交新窗口，
+  // 再切换布局，避免第一次滚动时重复构造旧窗口的行。
+  React.useLayoutEffect(() => {
+    if (scrollTop && store.tableLayout !== 'fixed') {
+      store.switchToFixedLayout();
+    }
+  }, [scrollTop, store]);
 
-        totalHeight += height;
-        if (index < from) {
-          offsetHeight += height;
-        } else if (index <= to) {
-          virtualHeight += height;
+  // 首次滚到末尾时，新测得的行高可能增加总高度，保持最后一行可见。
+  React.useLayoutEffect(() => {
+    const parent = endAnchor.current;
+    if (parent && to === items.length) {
+      parent.scrollTop = parent.scrollHeight;
+    }
+  }, [from, to, totalHeight, items.length]);
+
+  React.useLayoutEffect(() => {
+    const tbody = tBodyRef.current!;
+    const elements = Array.from(tbody.rows);
+    const positions = new Map<Element, number>();
+    elements.forEach((element, index) => positions.set(element, from + index));
+
+    const measure = (changedRows: Element[]) => {
+      const changes: [number, number][] = [];
+      for (const element of changedRows) {
+        const index = positions.get(element);
+        if (index === undefined || element.parentElement !== tbody) continue;
+        const height = (element as HTMLElement).offsetHeight;
+        if (!height) continue;
+        if (index === 0 && items[index]) setEstimate(height);
+        if (heights.measure(index, height)) {
+          changes.push([index, height]);
         }
+      }
+      if (!changes.length) return;
+      // 一帧内更新所有实测高度，避免逐行触发表格的派生计算。
+      runInAction(() => {
+        changes.forEach(([index, height]) => items[index]?.setHeight(height));
       });
-      return [rows.slice(from, to), offsetHeight, totalHeight, virtualHeight];
-    }, [rows, from, to]);
+      refresh();
+    };
+    if (typeof ResizeObserver === 'undefined') {
+      measure(elements);
+      return;
+    }
+    const observer = new ResizeObserver(entries =>
+      measure(entries.map(entry => entry.target))
+    );
+    elements.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, [items, from, to, heights]);
 
   React.useEffect(() => {
-    const tbody = tBodyRef.current!;
-    const table = tbody.parentElement!;
+    const table = tBodyRef.current!.parentElement!;
     const wrap = table.parentElement!;
     const rootDom = wrap.closest(`.${classPrefix}Table`)!;
-
-    const fixedHeader = rootDom?.querySelector(`:scope > .${classPrefix}Table-fixedTop`);
-    const header = fixedHeader || table.querySelector(':scope > thead')!;
     const firstRow = leadingPlaceholderRef.current!;
     const isAutoFill = rootDom.classList.contains(
       `${classPrefix}Table--autoFillHeight`
     );
-    const toDispose: Array<() => void> = [];
+    const parent = isAutoFill
+      ? wrap
+      : getScrollParent(rootDom as HTMLElement) || document.body;
+    const isDocument = parent === document.body;
+    const scrollContainer = isDocument ? document : parent;
+    const scrollElement = isDocument ? document.documentElement : parent;
+
     const check = () => {
-      let scrollTop = 0;
-      // 判断 header 是否是固定表头
-      if (fixedHeader) {
-        // 固定表头：用 getBoundingClientRect 计算
-        const rect = header.getBoundingClientRect();
-        const rect2 = firstRow.getBoundingClientRect();
-        scrollTop = rect.bottom - rect2.top;
-      } else {
-        // 普通 thead：直接读取滚动容器的 scrollTop
-        const scrollContainer: any = isAutoFill ? wrap : 
-          (getScrollParent(rootDom as HTMLElement) === document.body ? 
-            document.documentElement : getScrollParent(rootDom as HTMLElement));
-        scrollTop = scrollContainer.scrollTop || 0;
-      }
-      setScrollTop(scrollTop);
-      if (scrollTop && store.tableLayout !== 'fixed') {
-        store.switchToFixedLayout();
-      }
-    };
-    let timer: ReturnType<typeof requestAnimationFrame> | null = null;
-    const lazyCheck = () => {
-      timer && cancelAnimationFrame(timer);
-      timer = requestAnimationFrame(check);
-    };
-
-    if (isAutoFill) {
-      wrap.addEventListener('scroll', lazyCheck);
-      toDispose.push(() => wrap.removeEventListener('scroll', lazyCheck));
-    } else {
-      let scrollContainer: HTMLElement | Document = getScrollParent(
-        rootDom as HTMLElement
-      ) as HTMLElement | Document;
-      scrollContainer =
-        scrollContainer === document.body ? document : scrollContainer;
-      scrollContainer.addEventListener('scroll', lazyCheck);
-      toDispose.push(() =>
-        scrollContainer.removeEventListener('scroll', lazyCheck)
+      const fixedHeader = rootDom.querySelector(
+        `:scope > .${classPrefix}Table-fixedTop`
       );
-    }
-
-    toDispose.push(
-      resizeSensor(wrap, () => {
-        const trs = [].slice.apply(tbody.querySelectorAll(':scope > tr')!);
-        trs.forEach((tr: any) => {
-          const id = tr.getAttribute('data-id');
-          const item = store.getItemById(id);
-          if (!item) {
-            return;
-          }
-          itemHeight.current = tr.offsetHeight;
-          item.setHeight(itemHeight.current!);
-        });
-
-        sizeRef.current = Math.min(
-          Math.ceil(
-            Math.min(isAutoFill ? wrap.clientHeight : window.innerHeight) /
-              itemHeight.current
-          ),
-          20
-        );
-        check();
-      })
-    );
-
-    return () => {
-      toDispose.forEach(fn => fn());
-      toDispose.length = 0;
+      // 外层滚动容器可能还包含表格之前的内容，只计算越过表体的距离。
+      let scrollTop = scrollElement.scrollTop;
+      if (!isAutoFill || fixedHeader) {
+        const edge = fixedHeader
+          ? fixedHeader.getBoundingClientRect().bottom
+          : isDocument
+          ? 0
+          : parent.getBoundingClientRect().top + parent.clientTop;
+        scrollTop = Math.max(0, edge - firstRow.getBoundingClientRect().top);
+      }
+      endAnchor.current =
+        scrollTop > 0 &&
+        Math.abs(
+          scrollElement.scrollHeight -
+            scrollElement.clientHeight -
+            scrollElement.scrollTop
+        ) <= 1
+          ? scrollElement
+          : null;
+      setScrollTop(scrollTop);
     };
-  }, []);
+    let timer: number | undefined;
+    const schedule = () => {
+      if (timer !== undefined) return;
+      timer = requestAnimationFrame(() => {
+        timer = undefined;
+        check();
+      });
+    };
+    const resize = () => {
+      setViewport(
+        scrollElement.clientHeight ||
+          (isAutoFill ? 20 * 44 : window.innerHeight)
+      );
+      check();
+    };
+    const dispose = resizeSensor(wrap, resize);
+    scrollContainer.addEventListener('scroll', schedule);
+    window.addEventListener('resize', resize);
+    resize();
+    return () => {
+      endAnchor.current = null;
+      if (timer !== undefined) cancelAnimationFrame(timer);
+      dispose();
+      scrollContainer.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', resize);
+    };
+  }, [classPrefix, store]);
 
-  const styles: any = {
+  const offsetHeight = heights.offset(from);
+  const styles = {
     '--Table-scroll-height': `${totalHeight}px`,
     '--Table-scroll-offset': `${offsetHeight}px`,
-    '--Table-frame-height': `${virtualHeight}px`
-  };
+    '--Table-frame-height': `${heights.offset(to) - offsetHeight}px`
+  } as React.CSSProperties;
 
   return (
     <>
@@ -193,12 +222,12 @@ function VirtualTableBody(props: VirtualTableBodyProps) {
         </tr>
       </tbody>
       <tbody className={className} ref={tBodyRef}>
-        {visibleRows}
+        <VisibleRows rows={rows} from={from} to={to} />
       </tbody>
       <tbody style={styles} className="virtual-table-body-placeholder trailing">
         <tr>
           <td colSpan={store.filteredColumns.length}>
-            <div ref={trailingPlaceholderRef}></div>
+            <div></div>
           </td>
         </tr>
       </tbody>

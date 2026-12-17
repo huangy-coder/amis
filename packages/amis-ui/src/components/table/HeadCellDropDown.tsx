@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 
 import {
   themeable,
@@ -35,7 +34,7 @@ export interface Props extends ThemeProps, LocaleProps {
   layerClassName: string; // 展开层样式
   active: boolean; // 图标是否高亮
   popOverContainer?: () => HTMLElement;
-  filterDropdown: (payload: FilterDropdownProps) => JSX.Element | null; // 菜单内容
+  filterDropdown: (payload: FilterDropdownProps) => React.JSX.Element | null; // 菜单内容
   selectedKeys?: Array<string | number> | string;
   setSelectedKeys?: (keys: Array<string | number> | string) => void;
   classnames: ClassNamesFn;
@@ -48,6 +47,7 @@ export interface State {
 }
 
 export class HeadCellDropDown extends React.PureComponent<Props, State> {
+  private rootElementRef = React.createRef<HTMLSpanElement>();
   constructor(props: Props) {
     super(props);
 
@@ -73,7 +73,10 @@ export class HeadCellDropDown extends React.PureComponent<Props, State> {
     } = this.props;
 
     return (
-      <span className={cx(className, active ? 'is-active' : '')}>
+      <span
+        ref={this.rootElementRef}
+        className={cx(className, active ? 'is-active' : '')}
+      >
         <span onClick={this.openLayer}>
           {filterIcon && typeof filterIcon === 'function'
             ? filterIcon(active)
@@ -81,12 +84,12 @@ export class HeadCellDropDown extends React.PureComponent<Props, State> {
         </span>
         {isOpened ? (
           <Overlay
-            container={
-              popOverContainer || (() => findDOMNode(this) as HTMLElement)
-            }
+            container={popOverContainer || (() => this.rootElementRef.current!)}
             placement="left-bottom-left-top right-bottom-right-top"
             target={
-              popOverContainer ? () => findDOMNode(this)!.parentNode : null
+              popOverContainer
+                ? () => this.rootElementRef.current!.parentNode
+                : null
             }
             show
           >

@@ -19,6 +19,7 @@ import {isPureVariable, resolveVariableAndFilter, tokenize} from 'amis-core';
 import {reaction, comparer} from 'mobx';
 import {createObject, findTreeIndex, isObject} from 'amis-core';
 import {Api, ApiObject, Payload} from 'amis-core';
+import type {WrappedComponent} from 'amis-core';
 
 import {withStore} from './WithStore';
 
@@ -189,6 +190,16 @@ export interface WithRemoteConfigSettings {
   ) => any;
 }
 
+type RemoteProps<T extends React.JSXElementConstructor<any>> =
+  React.JSX.LibraryManagedAttributes<
+    T,
+    Omit<React.ComponentProps<T>, keyof RemoteOptionsProps>
+  > &
+    OutterProps;
+
+export type RemoteComponent<T extends React.JSXElementConstructor<any>> =
+  WrappedComponent<T, Omit<RemoteProps<T>, 'store'>>;
+
 export function withRemoteConfig<P = any>(
   config: WithRemoteConfigSettings = {}
 ) {
@@ -196,12 +207,8 @@ export function withRemoteConfig<P = any>(
     T extends React.ComponentType<
       React.ComponentProps<T> & RemoteOptionsProps<P>
     >
-  >(ComposedComponent: T) {
-    type FinalOutterProps = JSX.LibraryManagedAttributes<
-      T,
-      Omit<React.ComponentProps<T>, keyof RemoteOptionsProps<P>>
-    > &
-      OutterProps;
+  >(ComposedComponent: T): RemoteComponent<T> {
+    type FinalOutterProps = RemoteProps<T>;
 
     const result = hoistNonReactStatic(
       withStore(() => Store.create())(
@@ -436,7 +443,7 @@ export function withRemoteConfig<P = any>(
 
             return (
               <ComposedComponent
-                {...(rest as JSX.LibraryManagedAttributes<
+                {...(rest as React.JSX.LibraryManagedAttributes<
                   T,
                   React.ComponentProps<T>
                 >)}

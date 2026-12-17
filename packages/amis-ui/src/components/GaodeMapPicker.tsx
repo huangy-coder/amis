@@ -47,8 +47,8 @@ export class BaiduMapPicker extends React.Component<
   };
 
   id = uuid();
-  mapRef: React.RefObject<HTMLDivElement> = React.createRef();
-  resultListRef: React.RefObject<HTMLDivElement> = React.createRef();
+  mapRef = React.createRef<HTMLDivElement>();
+  resultListRef = React.createRef<HTMLDivElement>();
   placeholderInput?: HTMLInputElement;
   map: any;
   ac: any;

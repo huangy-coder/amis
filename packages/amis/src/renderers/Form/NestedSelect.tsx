@@ -34,7 +34,6 @@ import {
   setThemeClassName,
   CustomStyle
 } from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import xor from 'lodash/xor';
 import union from 'lodash/union';
 import compact from 'lodash/compact';
@@ -139,7 +138,7 @@ export default class NestedSelectControl extends React.Component<
     checkAllLabel: 'Select.checkAll',
     hideNodePathLabel: false
   };
-  outTarget: React.RefObject<HTMLDivElement> = React.createRef();
+  outTarget = React.createRef<HTMLDivElement>();
   outTargetWidth?: number;
   target: any;
   input: HTMLInputElement;
@@ -537,7 +536,7 @@ export default class NestedSelectControl extends React.Component<
   @autobind
   getTarget() {
     if (!this.target) {
-      this.target = findDOMNode(this) as HTMLElement;
+      this.target = this.outTarget.current;
     }
     return this.target as HTMLElement;
   }
@@ -940,7 +939,7 @@ export default class NestedSelectControl extends React.Component<
     return (
       <Overlay
         target={this.getTarget}
-        container={popOverContainer || (() => findDOMNode(this))}
+        container={popOverContainer || (() => this.outTarget.current)}
         placement={'auto'}
         show
       >

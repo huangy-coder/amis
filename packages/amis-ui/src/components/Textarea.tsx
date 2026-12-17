@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import BaseTextArea from 'react-textarea-autosize';
 import {localeable, LocaleProps, TestIdBuilder} from 'amis-core';
 import {themeable, ThemeProps} from 'amis-core';
@@ -80,13 +79,12 @@ export class Textarea extends React.Component<TextAreaProps, TextAreaState> {
     focused: false
   };
 
-  input?: HTMLTextAreaElement;
-  inputRef = (ref: HTMLTextAreaElement) => {
-    this.input = findDOMNode(ref) as HTMLTextAreaElement;
+  input: HTMLTextAreaElement | null = null;
+  inputRef = (ref: HTMLTextAreaElement | null) => {
+    this.input = ref;
     if (this.props.forwardRef) {
       this.props.forwardRef.current = this.input;
     }
-    return this.input;
   };
 
   valueToString(value: any) {

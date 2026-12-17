@@ -2,12 +2,11 @@
  * amis 运行时调试功能，为了避免循环引用，这个组件不要依赖 amis 里的组件
  */
 
-import React, {Component, useEffect, useRef, useState, version} from 'react';
+import React, {Component, useEffect, useRef, useState} from 'react';
 import cx from 'classnames';
-import {render, unmountComponentAtNode} from 'react-dom';
-import {findDomCompat as findDOMNode} from './findDomCompat';
-// import {createRoot} from 'react-dom/client';
-import {autorun, observable, action} from 'mobx';
+import {createRoot} from 'react-dom/client';
+import {DomRef} from './findDomCompat';
+import {autorun, makeAutoObservable, observable} from 'mobx';
 import {observer} from 'mobx-react';
 import {uuidv4, importLazyComponent} from './helper';
 import position from './position';
@@ -16,64 +15,100 @@ import {callStrFunction} from './api';
 import isPlainObject from 'lodash/isPlainObject';
 
 export const JsonView = React.lazy(() =>
-  import('react-json-view').then(importLazyComponent)
+  import('@microlink/react-json-view').then(importLazyComponent)
 );
 
-class Log {
-  @observable cat = '';
-  @observable level = '';
-  @observable msg = '';
-  @observable ext?: any = '';
+interface Log {
+  cat: string;
+  level: string;
+  msg: string;
+  ext?: any;
 }
 
 class AMISDebugStore {
   /**
    * 当前 tab
    */
-  @observable tab: 'log' | 'inspect' = 'log';
+  tab: 'log' | 'inspect' = 'log';
 
   /**
    * 显示位置，默认在右边
    */
-  @observable position: 'left' | 'right' = 'right';
+  position: 'left' | 'right' = 'right';
 
   /**
    * 组件日志
    */
-  @observable logs: Log[] = [];
+  logs: Log[] = [];
 
   /**
    * Debug 面板是否展开
    */
-  @observable isExpanded = false;
+  isExpanded = false;
 
   /**
    * 是否是 inspect 模式，在这个模式下可以查看数据域
    */
-  @observable inspectMode = false;
+  inspectMode = false;
 
   /**
    * 当前高亮的组件节点 id
    */
-  @observable hoverId: string;
+  hoverId = '';
 
   /**
    * 当前选中的组件节点 id
    */
-  @observable activeId: string;
+  activeId = '';
 
   /**
    * 字段值文本最大展示长度
    */
-  @observable ellipsisThreshold: number;
+  ellipsisThreshold?: number = undefined;
 
-  @action.bound
+  constructor() {
+    makeAutoObservable(this, {logs: observable.shallow}, {autoBind: true});
+  }
+
+  setTab(tab: 'log' | 'inspect') {
+    this.tab = tab;
+  }
+
+  setPosition(position: 'left' | 'right') {
+    this.position = position;
+  }
+
+  hover(id: string) {
+    this.hoverId = id;
+  }
+
+  inspect(id: string) {
+    this.activeId = id;
+    this.tab = 'inspect';
+    this.inspectMode = false;
+  }
+
+  clearSelection(id: string) {
+    if (this.activeId === id) this.activeId = '';
+    if (this.hoverId === id) this.hoverId = '';
+  }
+
+  append(log: Log) {
+    this.logs.push(log);
+    if (this.logs.length > 200) {
+      this.logs.splice(0, this.logs.length - 200);
+    }
+  }
+
+  clear() {
+    this.logs = [];
+  }
+
   open() {
     this.isExpanded = true;
     this.inspectMode = true;
   }
 
-  @action.bound
   close() {
     this.isExpanded = false;
     this.activeId = '';
@@ -81,7 +116,6 @@ class AMISDebugStore {
     this.inspectMode = false;
   }
 
-  @action.bound
   toggleInspectMode() {
     this.inspectMode = !this.inspectMode;
   }
@@ -259,7 +293,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
           `Error: ${e.message}`
         );
       } finally {
-        store.tab = 'log';
+        store.setTab('log');
       }
     }
   }, []);
@@ -301,7 +335,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
             <button
               className={cx({active: store.tab === 'log'})}
               onClick={() => {
-                store.tab = 'log';
+                store.setTab('log');
               }}
             >
               Log({store.logs.length})
@@ -309,7 +343,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
             <button
               className={cx({active: store.tab === 'inspect'})}
               onClick={() => {
-                store.tab = 'inspect';
+                store.setTab('inspect');
               }}
             >
               Inspect
@@ -321,7 +355,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
                 className="fas fa-chevron-left"
                 title="move to left"
                 onClick={() => {
-                  store.position = 'left';
+                  store.setPosition('left');
                 }}
               />
             ) : (
@@ -329,7 +363,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
                 className="fas fa-chevron-right"
                 title="move to right"
                 onClick={() => {
-                  store.position = 'right';
+                  store.setPosition('right');
                 }}
               />
             )}
@@ -338,7 +372,7 @@ const AMISDebug = observer(({store}: {store: AMISDebugStore}) => {
             <div className="AMISDebug-log">
               <button
                 onClick={() => {
-                  store.logs = [];
+                  store.clear();
                 }}
               >
                 Clear Log
@@ -408,7 +442,7 @@ function handleMouseMove(e: MouseEvent) {
   const dom = e.target as HTMLElement;
   const target = dom.closest(`[data-debug-id]`);
   if (target) {
-    store.hoverId = target.getAttribute('data-debug-id')!;
+    store.hover(target.getAttribute('data-debug-id')!);
   }
 }
 
@@ -423,9 +457,7 @@ function handleMouseclick(e: MouseEvent) {
   const dom = e.target as HTMLElement;
   const target = dom.closest(`[data-debug-id]`);
   if (target && !target.closest('.AMISDebug')) {
-    store.activeId = target.getAttribute('data-debug-id')!;
-    store.tab = 'inspect';
-    store.inspectMode = false;
+    store.inspect(target.getAttribute('data-debug-id')!);
   }
 }
 
@@ -477,7 +509,17 @@ autorun(() => {
 
 // 页面中只能有一个实例
 let isEnabled = false;
-let unmount: () => void;
+let debugUsers = 0;
+
+// 多个 amis 根节点共用一个调试面板，普通根节点不应卸载其他根节点的面板。
+export function mountDebug() {
+  debugUsers++;
+  enableDebug();
+  return () => {
+    if (--debugUsers === 0) disableDebug();
+  };
+}
+let unmount: (() => void) | undefined;
 
 export function enableDebug() {
   if (isEnabled) {
@@ -487,22 +529,13 @@ export function enableDebug() {
 
   const amisDebugElement = document.createElement('div');
   document.body.appendChild(amisDebugElement);
-  const element = <AMISDebug store={store} />;
-
-  // if (parseInt(version.split('.')[0], 10) >= 18) {
-  //   const root = createRoot(amisDebugElement);
-  //   root.render(element);
-  //   unmount = () => {
-  //     root.unmount();
-  //     document.body.removeChild(amisDebugElement);
-  //   };
-  // } else {
-  render(element, amisDebugElement);
+  const root = createRoot(amisDebugElement);
+  root.render(<AMISDebug store={store} />);
   unmount = () => {
-    unmountComponentAtNode(amisDebugElement);
-    document.body.removeChild(amisDebugElement);
+    amisDebugElement.remove();
+    // effect 清理可能发生在另一棵 React 树的提交期间。
+    queueMicrotask(() => root.unmount());
   };
-  // }
 
   document.body.appendChild(amisHoverBox);
   document.body.appendChild(amisActiveBox);
@@ -516,10 +549,11 @@ export function disableDebug() {
   }
   isEnabled = false;
   unmount?.();
+  unmount = undefined;
   document.body.removeChild(amisHoverBox);
   document.body.removeChild(amisActiveBox);
   document.removeEventListener('mousemove', handleMouseMove);
-  document.removeEventListener('click', handleMouseclick);
+  document.removeEventListener('click', handleMouseclick, true);
 }
 
 interface DebugWrapperProps {
@@ -528,9 +562,11 @@ interface DebugWrapperProps {
 }
 
 export class DebugWrapper extends Component<DebugWrapperProps> {
+  private host = new DomRef();
+
   debugId: string = uuidv4();
   componentDidMount() {
-    const root = findDOMNode(this) as HTMLElement;
+    const root = this.host.current!;
     if (!root) {
       return;
     }
@@ -555,16 +591,11 @@ export class DebugWrapper extends Component<DebugWrapperProps> {
 
   componentWillUnmount() {
     delete ComponentInfo[this.debugId];
-    if (this.debugId === store.activeId) {
-      store.activeId = '';
-    }
-    if (this.debugId === store.hoverId) {
-      store.hoverId = '';
-    }
+    store.clearSelection(this.debugId);
   }
 
   render() {
-    return this.props.children;
+    return this.host.wrap(this.props.children);
   }
 }
 
@@ -630,11 +661,7 @@ export function debug(cat: Category, msg: string, ext?: any) {
     msg: msg,
     ext: safeStringify(ext) // 因为 mobx 会加工，导致性能问题，所以转成字符串最简单
   };
-  store.logs.push(log);
-  // 不要超过 200 条，担心性能问题
-  if (store.logs.length > 200) {
-    store.logs.splice(0, store.logs.length - 200);
-  }
+  store.append(log);
 }
 
 /**
@@ -657,7 +684,7 @@ export function warning(cat: Category, msg: string, ext?: any) {
   console.groupCollapsed('amis debug', msg);
   console.trace(log);
   console.groupEnd();
-  store.logs.push(log);
+  store.append(log);
 }
 
 // 辅助定位是因为什么属性变化导致了组件更新

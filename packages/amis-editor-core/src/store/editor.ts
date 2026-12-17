@@ -1116,23 +1116,27 @@ export const MainStore = types
       }
     );
 
+    // 高亮框会影响编辑区布局。把同一帧的尺寸变化合并到下一帧，避免在
+    // ResizeObserver 通知期间再次改变被观察的元素尺寸。
+    let highlightFrame: number | undefined;
+    const pendingHighlights = new Set<string>();
     const observer = new ResizeObserver(entries => {
-      if (!isAlive(self)) {
-        return;
-      }
-
-      (self as any).calculateHighlightBox([]);
-      for (let entry of entries) {
-        const target = entry.target as HTMLElement;
+      if (!isAlive(self)) return;
+      for (const {target} of entries) {
         const id =
           target.getAttribute('data-editor-id') ||
           target.getAttribute('data-region-host');
-
-        if (id) {
-          const node = self.getNodeById(id);
-          node?.calculateHighlightBox();
-        }
+        if (id) pendingHighlights.add(id);
       }
+      if (highlightFrame !== undefined || !pendingHighlights.size) return;
+      highlightFrame = requestAnimationFrame(() => {
+        highlightFrame = undefined;
+        const ids = Array.from(pendingHighlights);
+        pendingHighlights.clear();
+        if (ids.length && isAlive(self)) {
+          (self as EditorStoreType).calculateHighlightBox(ids);
+        }
+      });
     });
 
     return {
@@ -2225,6 +2229,7 @@ export const MainStore = types
 
       deActiveHighlightNodes(ids: Array<string>) {
         ids.forEach(id => {
+          pendingHighlights.delete(id);
           const node = self.getNodeById(id);
           const target = node?.getTarget();
 
@@ -2426,6 +2431,8 @@ export const MainStore = types
 
       beforeDestroy() {
         observer.disconnect();
+        if (highlightFrame !== undefined) cancelAnimationFrame(highlightFrame);
+        pendingHighlights.clear();
         lazyUpdateTargetName.cancel();
       }
     };

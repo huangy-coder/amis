@@ -6,7 +6,8 @@ import {
   themeable,
   ThemeProps
 } from 'amis-core';
-import {HTMLFilterContext, ImageGallery} from 'amis-ui';
+import {HTMLFilterContext} from 'amis-ui/lib/HTMLFilterContext';
+import {ImageGallery} from 'amis-ui';
 import {setRenderSchemaFn} from 'amis-ui/lib/components/Alert';
 import {alert, confirm} from 'amis-ui/lib/components/Alert';
 import {toast} from 'amis-ui/lib/components/Toast';

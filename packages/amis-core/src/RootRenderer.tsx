@@ -1,3 +1,6 @@
+import {untracked} from 'mobx';
+import {retainStore, releaseStore} from './store/lifecycle';
+import {removeStore} from './store/manager';
 import {observer} from 'mobx-react';
 import React from 'react';
 import type {RootProps} from './Root';
@@ -11,7 +14,7 @@ import pick from 'lodash/pick';
 import mapValues from 'lodash/mapValues';
 import {saveAs} from 'file-saver';
 import {normalizeApi} from './utils/api';
-import {findDomCompat as findDOMNode} from './utils/findDomCompat';
+import {DomRef} from './utils/findDomCompat';
 import LazyComponent from './components/LazyComponent';
 import {hasAsyncRenderers, loadAsyncRenderersByType} from './factory';
 import {dispatchEvent} from './utils/renderer-event';
@@ -47,22 +50,13 @@ export interface RootRendererProps extends RootProps {
 
 @observer
 export class RootRenderer extends React.Component<RootRendererProps> {
-  store: IRootStore;
+  private host = new DomRef();
+
+  store!: IRootStore;
   static contextType = ScopedContext;
 
   constructor(props: RootRendererProps) {
     super(props);
-    this.store = props.rootStore.addStore({
-      id: guid(),
-      path: this.props.$path,
-      storeType: RootStore.name,
-      parentId: ''
-    }) as IRootStore;
-    this.store.updateContext(props.context, true);
-    this.store.initData(props.data);
-    this.store.updateLocation(props.location, this.props.env?.parseLocation);
-    this.store.updateParams(props.params);
-
     // 将数据里面的函数批量的绑定到 this 上
     bulkBindFunctions<RootRenderer /*为毛 this 的类型自动识别不出来？*/>(this, [
       'handleAction',
@@ -73,6 +67,19 @@ export class RootRenderer extends React.Component<RootRendererProps> {
       'handleDrawerClose',
       'handlePageVisibilityChange'
     ]);
+  }
+
+  private initStore(props: RootRendererProps) {
+    this.store = props.rootStore.addStore({
+      id: guid(),
+      path: this.props.$path,
+      storeType: RootStore.name,
+      parentId: ''
+    }) as IRootStore;
+    this.store.updateContext(props.context, true);
+    this.store.initData(props.data);
+    this.store.updateLocation(props.location, this.props.env?.parseLocation);
+    this.store.updateParams(props.params);
 
     this.store.init(() => {
       if (!hasAsyncRenderers()) {
@@ -107,6 +114,7 @@ export class RootRenderer extends React.Component<RootRendererProps> {
   }
 
   componentDidMount() {
+    retainStore(this.store);
     // 不要设置太早，否则组件内部的监控可能会监控不到，因为初始值可能在监控之前就设置了。
     // 以至于监控不到变化。
     this.store.setGlobalVars(this.props.globalVars);
@@ -121,7 +129,7 @@ export class RootRenderer extends React.Component<RootRendererProps> {
       typeof this.props.env.affixOffsetBottom !== 'undefined'
     ) {
       // top: var(--affix-offset-top);
-      const dom = findDOMNode(this);
+      const dom = this.host.current;
       if (dom?.parentElement) {
         dom.parentElement.style.cssText += `--affix-offset-top: ${
           this.props.env.affixOffsetTop || 0
@@ -167,7 +175,7 @@ export class RootRenderer extends React.Component<RootRendererProps> {
   }
 
   componentWillUnmount() {
-    this.props.rootStore.removeStore(this.store);
+    releaseStore(this.store, () => removeStore(this.store));
     document.removeEventListener(
       'visibilitychange',
       this.handlePageVisibilityChange
@@ -577,6 +585,8 @@ export class RootRenderer extends React.Component<RootRendererProps> {
   }
 
   render() {
+    // StrictMode 可能会放弃第一次构造的实例，只给真正渲染的实例分配 store。
+    if (!this.store) untracked(() => this.initStore(this.props));
     const {pathPrefix, schema, render, globalVars, ...rest} = this.props;
     const store = this.store;
 
@@ -586,7 +596,7 @@ export class RootRenderer extends React.Component<RootRendererProps> {
       return <LazyComponent className="RootLoader" />;
     }
 
-    return (
+    const content = (
       <>
         {
           render(pathPrefix!, schema, {
@@ -596,7 +606,7 @@ export class RootRenderer extends React.Component<RootRendererProps> {
             context: store.context,
             onAction: this.handleAction,
             dispatchEvent: this.dispatchEvent
-          }) as JSX.Element
+          }) as React.JSX.Element
         }
 
         {this.renderSpinner()}
@@ -608,5 +618,9 @@ export class RootRenderer extends React.Component<RootRendererProps> {
         {this.renderDrawer()}
       </>
     );
+    return this.props.env.affixOffsetTop !== undefined ||
+      this.props.env.affixOffsetBottom !== undefined
+      ? this.host.wrap(content)
+      : content;
   }
 }

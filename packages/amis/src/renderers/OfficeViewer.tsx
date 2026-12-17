@@ -57,7 +57,7 @@ export default class OfficeViewer extends React.Component<
   OfficeViewerProps,
   OfficeViewerState
 > {
-  rootElement: React.RefObject<HTMLDivElement>;
+  rootElement = React.createRef<HTMLDivElement>();
 
   office: Word | Excel;
 
@@ -70,7 +70,6 @@ export default class OfficeViewer extends React.Component<
 
   constructor(props: OfficeViewerProps) {
     super(props);
-    this.rootElement = React.createRef();
     this.state = {
       loading: false
     };
@@ -272,11 +271,13 @@ export default class OfficeViewer extends React.Component<
     import('office-viewer').then(async (officeViewer: any) => {
       const office = await this.initOffice(officeViewer);
 
+      const root = this.rootElement.current;
+      if (!root) return;
       if (display !== false) {
-        office.render(this.rootElement?.current!);
-      } else if (display === false && this.rootElement?.current) {
+        office.render(root);
+      } else {
         // 设置为 false 后清空
-        this.rootElement.current.innerHTML = '';
+        root.replaceChildren();
       }
 
       this.office = office;
@@ -303,11 +304,13 @@ export default class OfficeViewer extends React.Component<
 
         import('office-viewer').then(async (officeViewer: any) => {
           const office = await this.initOffice(officeViewer, data);
+          const root = this.rootElement.current;
+          if (!root) return;
           if (display !== false) {
-            office.render(this.rootElement?.current!);
-          } else if (display === false && this.rootElement?.current) {
+            office.render(root);
+          } else {
             // 设置为 false 后清空
-            this.rootElement.current.innerHTML = '';
+            root.replaceChildren();
           }
           this.office = office;
           this.setState({
@@ -381,11 +384,10 @@ export default class OfficeViewer extends React.Component<
 export class OfficeViewerRenderer extends OfficeViewer {
   static contextType = ScopedContext;
 
-  constructor(props: OfficeViewerProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

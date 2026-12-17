@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cloneDeep from 'lodash/cloneDeep';
 import pick from 'lodash/pick';
 import {FormItem, Button, Icon, toast, Spinner, autobind} from 'amis';
@@ -16,7 +15,7 @@ import {deepRemove, addSchema2Toolbar} from '../../plugin/CRUD2/utils';
 
 import type {FormControlProps} from 'amis';
 import type {EditorNodeType} from 'amis-editor-core';
-import type {ColumnSchema} from 'amis/lib/renderers/Table2';
+import type {ColumnSchema} from 'amis/lib/renderers/Table2/index';
 import type {DSBuilderInterface} from '../../builder';
 
 type ActionValue =
@@ -49,7 +48,7 @@ export class CRUDToolbarControl extends React.Component<
 > {
   drag?: HTMLElement | null;
 
-  dom?: HTMLElement;
+  private containerRef = React.createRef<HTMLDivElement>();
 
   /** 可供使用的功能集合 */
   collection: ActionValue[] = [
@@ -69,7 +68,6 @@ export class CRUDToolbarControl extends React.Component<
   }
 
   componentDidMount(): void {
-    this.dom = findDOMNode(this) as HTMLElement;
     const actions = this.getActionNodes(this.props);
     this.initOptions(actions);
   }
@@ -365,7 +363,8 @@ export class CRUDToolbarControl extends React.Component<
           level: 'link',
           align: 'right',
           trigger: ['click'],
-          popOverContainer: env.getModalContainer ?? this.dom ?? document.body,
+          popOverContainer:
+            env.getModalContainer ?? this.containerRef.current ?? document.body,
           icon: 'column-add',
           label: '添加操作',
           className: cx('ae-CRUDConfigControl-dropdown'),
@@ -396,7 +395,7 @@ export class CRUDToolbarControl extends React.Component<
     const {options, loading} = this.state;
 
     return (
-      <div className={cx('ae-CRUDConfigControl')}>
+      <div ref={this.containerRef} className={cx('ae-CRUDConfigControl')}>
         {loading ? (
           <Spinner
             show

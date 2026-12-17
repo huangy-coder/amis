@@ -374,7 +374,6 @@ export default class FormTable<
 
   constructor(props: T) {
     super(props);
-    const {addHook} = props;
     const items = Array.isArray(props.value) ? props.value.concat() : [];
 
     this.state = {
@@ -400,7 +399,10 @@ export default class FormTable<
     this.tableRef = this.tableRef.bind(this);
     this.flush = this.flush.bind(this);
     this.filterItemIndex = this.filterItemIndex.bind(this);
+  }
 
+  componentDidMount() {
+    const {addHook} = this.props;
     if (addHook) {
       this.toDispose.push(addHook(this.flush, 'flush'));
     }

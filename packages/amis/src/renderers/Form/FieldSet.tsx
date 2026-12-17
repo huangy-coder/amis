@@ -101,7 +101,7 @@ export default class FieldSetControl extends React.Component<
     'collapseTitle'
   ];
 
-  renderBody(): JSX.Element {
+  renderBody(): React.JSX.Element {
     const {
       body,
       collapsable,

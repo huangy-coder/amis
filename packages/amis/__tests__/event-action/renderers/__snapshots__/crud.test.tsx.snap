@@ -1272,7 +1272,7 @@ exports[`doAction:crud reload with data1 1`] = `
             </span>
           </button>
           <div
-            class="cxd-Crud is-loading"
+            class="cxd-Crud"
             data-id="crud_reload"
             data-role="container"
           >
@@ -1494,20 +1494,19 @@ exports[`doAction:crud reload with data1 1`] = `
                     <tbody>
                       <tr
                         class="cxd-Table-placeholder"
-                      />
+                      >
+                        <td
+                          colspan="7"
+                        >
+                          <icon-mock
+                            classname="cxd-Table-placeholder-empty-icon icon icon-desk-empty"
+                            icon="desk-empty"
+                          />
+                          暂无数据
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
-                </div>
-                <div
-                  class="cxd-Spinner-overlay in"
-                />
-                <div
-                  class="cxd-Spinner cxd-Spinner--overlay in"
-                  data-testid="spinner"
-                >
-                  <div
-                    class="cxd-Spinner-icon cxd-Spinner-icon--default"
-                  />
                 </div>
               </div>
             </div>
@@ -1543,7 +1542,7 @@ exports[`doAction:crud reload with data2 1`] = `
             </span>
           </button>
           <div
-            class="cxd-Crud is-loading"
+            class="cxd-Crud"
             data-id="crud_reload"
             data-role="container"
           >
@@ -1765,20 +1764,19 @@ exports[`doAction:crud reload with data2 1`] = `
                     <tbody>
                       <tr
                         class="cxd-Table-placeholder"
-                      />
+                      >
+                        <td
+                          colspan="7"
+                        >
+                          <icon-mock
+                            classname="cxd-Table-placeholder-empty-icon icon icon-desk-empty"
+                            icon="desk-empty"
+                          />
+                          暂无数据
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
-                </div>
-                <div
-                  class="cxd-Spinner-overlay in"
-                />
-                <div
-                  class="cxd-Spinner cxd-Spinner--overlay in"
-                  data-testid="spinner"
-                >
-                  <div
-                    class="cxd-Spinner-icon cxd-Spinner-icon--default"
-                  />
                 </div>
               </div>
             </div>

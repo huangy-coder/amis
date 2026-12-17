@@ -29,7 +29,6 @@ import {isEffectiveApi} from 'amis-core';
 import {Spinner} from 'amis-ui';
 import {ResultBox} from 'amis-ui';
 import {autobind, getTreeAncestors, isMobile, createObject} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {normalizeOptions} from 'amis-core';
 import {ActionObject} from 'amis-core';
 import {FormOptionsSchema, SchemaApi} from '../../Schema';
@@ -202,17 +201,15 @@ export default class TreeSelectControl extends React.Component<
 
   treeRef: any;
 
-  container: React.RefObject<HTMLDivElement> = React.createRef();
+  container = React.createRef<HTMLDivElement>();
 
-  input: React.RefObject<any> = React.createRef();
+  input = React.createRef<any>();
 
   cache: {
     [propName: string]: any;
   } = {};
 
-  target: HTMLElement | null;
-  targetRef = (ref: any) =>
-    (this.target = ref ? (findDOMNode(ref) as HTMLElement) : null);
+  private targetRef = React.createRef<HTMLDivElement>();
 
   /** source数据源是否已加载 */
   sourceLoaded: boolean = false;
@@ -876,7 +873,7 @@ export default class TreeSelectControl extends React.Component<
             maxTagCount={maxTagCount}
             overflowTagPopover={overflowTagPopover}
             disabled={disabled}
-            ref={this.targetRef}
+            elementRef={this.targetRef}
             placeholder={__(placeholder ?? 'placeholder.empty')}
             inputPlaceholder={''}
             className={cx(`TreeSelect`, {
@@ -916,14 +913,14 @@ export default class TreeSelectControl extends React.Component<
           {!mobileUI && isOpened ? (
             <Overlay
               container={popOverContainer || (() => this.container.current)}
-              target={() => this.target}
+              target={() => this.targetRef.current}
               show
             >
               <PopOver
                 classPrefix={ns}
                 className={`${ns}TreeSelect-popover`}
                 style={{
-                  minWidth: this.target ? this.target.offsetWidth : undefined
+                  minWidth: this.targetRef.current?.offsetWidth
                 }}
                 onHide={this.close}
                 overlay

@@ -14,6 +14,8 @@ order: 22
 
 ## 基本用法
 
+下面的示例把未填写的加数当作 0，这样初始化和清空输入框时都可以计算。
+
 ```schema: scope="body"
 {
   "type": "form",
@@ -39,7 +41,7 @@ order: 22
     "type": "formula",
     "name": "sum",
     "value": 0,
-    "formula": "a + b"
+    "formula": "(this.a || 0) + (this.b || 0)"
   }
 ]
 }
@@ -72,7 +74,7 @@ order: 22
         "type": "formula",
         "name": "sum",
         "value": 0,
-        "formula": "a + b"
+        "formula": "(this.a || 0) + (this.b || 0)"
     }
 ]
 }
@@ -80,7 +82,7 @@ order: 22
 
 ## 手动应用
 
-配置`"autoSet": false`，然后按钮上配置`target`，配置值为`formula`的`id`值，就可以实现手动触发公式应用
+设置 `"autoSet": false`，并将按钮的 `target` 设为公式组件的 `id`。点击「计算」时，表单会先同步刚输入的值，再计算结果。
 
 ```schema: scope="body"
 {
@@ -119,7 +121,7 @@ order: 22
         "name": "sum",
         "id": "theFormula",
         "value": 0,
-        "formula": "a + b",
+        "formula": "(this.a || 0) + (this.b || 0)",
         "initSet": false,
         "autoSet": false
     }

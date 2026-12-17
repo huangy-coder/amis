@@ -43,6 +43,7 @@ export const getContainerWithFullscreen =
   };
 
 export interface ModalProps extends ThemeProps, LocaleProps {
+  onRootRef?: (element: HTMLDivElement | null) => void;
   className?: string;
   contentClassName?: string;
   size?: any;
@@ -93,7 +94,11 @@ export class Modal extends React.Component<ModalProps, ModalState> {
   };
 
   isRootClosed = false;
-  modalDom: HTMLElement;
+  private contentRef = React.createRef<HTMLDivElement>();
+  private transitionRef = {current: null as HTMLDivElement | null};
+  get modalDom() {
+    return this.transitionRef.current;
+  }
 
   static Header = themeable(
     localeable(
@@ -158,13 +163,19 @@ export class Modal extends React.Component<ModalProps, ModalState> {
       children,
       classPrefix,
       forwardedRef,
+      elementRef,
       ...rest
     }: ThemeProps & {
       className?: string;
       children?: React.ReactNode;
       forwardedRef?: any;
+      elementRef?: React.Ref<HTMLDivElement>;
     } & React.HTMLAttributes<HTMLDivElement>) => (
-      <div {...rest} className={cx('Modal-body', className)}>
+      <div
+        {...rest}
+        ref={elementRef || forwardedRef}
+        className={cx('Modal-body', className)}
+      >
         {children}
       </div>
     )
@@ -257,7 +268,8 @@ export class Modal extends React.Component<ModalProps, ModalState> {
   };
 
   modalRef = (ref: any) => {
-    this.modalDom = ref;
+    this.transitionRef.current = ref;
+    this.props.onRootRef?.(ref);
     const {classPrefix: ns} = this.props;
     if (ref) {
       addModal(this);
@@ -410,6 +422,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
     };
     return (
       <Transition
+        nodeRef={this.transitionRef}
         mountOnEnter
         unmountOnExit
         appear
@@ -442,6 +455,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
                 />
               ) : null}
               <DraggableCore
+                nodeRef={this.contentRef}
                 disabled={!draggable || mobileUI}
                 onStart={this.handleDragStart}
                 onDrag={this.handleDrag}
@@ -450,6 +464,7 @@ export class Modal extends React.Component<ModalProps, ModalState> {
                 handle={`.${classPrefix}Modal-header`}
               >
                 <div
+                  ref={this.contentRef}
                   className={cx(
                     `Modal-content`,
                     draggable && !mobileUI ? 'Modal-draggable' : '',

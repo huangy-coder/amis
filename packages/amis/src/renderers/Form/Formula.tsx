@@ -158,13 +158,12 @@ export default class FormulaControl extends React.Component<
     }
   }
 
-  doAction() {
-    // 不细化具体是啥动作了，先重新计算，并把值运用上。
-
-    const {formula, data, onChange, autoSet, value} = this.props;
-
-    const result: any = evalJS(formula, data as object);
-    onChange(result);
+  doAction(_action?: unknown, actionData?: object) {
+    const {formula, data, formStore, onChange} = this.props;
+    // 表单已同步输入时，React 的下一次渲染可能尚未提交。只接受本表单的数据域。
+    const scope =
+      actionData && actionData === formStore?.data ? actionData : data;
+    onChange(evalJS(formula, scope as object));
   }
 
   render() {

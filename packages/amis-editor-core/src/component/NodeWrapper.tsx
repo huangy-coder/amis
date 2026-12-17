@@ -2,7 +2,7 @@ import {RendererProps, isObject} from 'amis-core';
 import {observer} from 'mobx-react';
 import {isAlive} from 'mobx-state-tree';
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import merge from 'lodash/merge';
 import omit from 'lodash/omit';
 import {RendererInfo} from '../plugin';
@@ -18,6 +18,8 @@ export interface NodeWrapperProps extends RendererProps {
 @observer
 export class NodeWrapper extends React.Component<NodeWrapperProps> {
   /** 合并 Mock 配置时应该忽略的属性 */
+  protected host = new DomRef();
+
   omitMockProps = ['id', '$$id', 'enable', 'maxDisplayRows'];
 
   componentDidMount() {
@@ -49,7 +51,7 @@ export class NodeWrapper extends React.Component<NodeWrapperProps> {
    * 弄点标记
    */
   markDom(id: string) {
-    const root = findDOMNode(this) as HTMLElement;
+    const root = this.host.current!;
 
     if (!root || !id) {
       return;
@@ -106,17 +108,19 @@ export class NodeWrapper extends React.Component<NodeWrapperProps> {
     }
 
     if ($$editor.renderRenderer) {
-      return $$editor.renderRenderer.call(
-        $$editor.plugin,
-        {
-          ...rest,
-          store,
-          ...$$node?.state,
-          $$editor,
-          ...$$editor.wrapperProps,
-          ref: this.refFn
-        },
-        $$editor
+      return this.host.wrap(
+        $$editor.renderRenderer.call(
+          $$editor.plugin,
+          {
+            ...rest,
+            store,
+            ...$$node?.state,
+            $$editor,
+            ...$$editor.wrapperProps,
+            ref: this.refFn
+          },
+          $$editor
+        )
       );
     }
     const Component = renderer.component!;
@@ -125,7 +129,7 @@ export class NodeWrapper extends React.Component<NodeWrapperProps> {
       Component.prototype?.isReactComponent ||
       (Component as any).$$typeof === Symbol.for('react.forward_ref');
 
-    return (
+    return this.host.wrap(
       <Component
         {...rest}
         store={store}

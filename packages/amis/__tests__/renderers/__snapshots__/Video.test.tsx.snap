@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`Renderer:alert 1`] = `
+exports[`Renderer:video 1`] = `
 <div>
   <div
     class="cxd-Video"
@@ -9,78 +9,80 @@ exports[`Renderer:alert 1`] = `
       class="cxd-Video-player"
     >
       <div
-        class="video-react-controls-enabled video-react-paused video-react-fluid video-react-user-active video-react-workinghover video-react"
+        class="video-react-new-controls-enabled video-react-new-paused video-react-new-fluid video-react-new-user-active video-react-new-workinghover video-react-new"
         role="region"
         style="padding-top: 56.25%;"
         tabindex="-1"
       >
         <video
-          class="video-react-video"
+          class="video-react-new-video"
           poster=""
           preload="auto"
           src="https://example.com/video.mp4"
           tabindex="-1"
-        >
-          <source
-            src="https://example.com/video.mp4"
-          />
-        </video>
+        />
         <div
-          class="video-react-loading-spinner"
+          class="video-react-new-loading-spinner"
         />
         <button
           aria-live="polite"
-          class="video-react-button video-react-big-play-button video-react-big-play-button-center big-play-button-hide"
+          class="video-react-new-button video-react-new-big-play-button video-react-new-big-play-button-center"
           tabindex="0"
           type="button"
         >
           <span
-            class="video-react-control-text"
+            class="video-react-new-control-text"
           >
             Play Video
           </span>
         </button>
         <div
-          class="video-react-control-bar video-react-control-bar-auto-hide"
+          class="video-react-new-control-bar video-react-new-control-bar-auto-hide"
         >
           <button
-            class="video-react-play-control video-react-control video-react-button video-react-paused"
+            class="video-react-new-play-control video-react-new-control video-react-new-button video-react-new-paused"
             tabindex="0"
             type="button"
           >
             <span
-              class="video-react-control-text"
+              class="video-react-new-control-text"
             >
               Play
             </span>
           </button>
           <div
-            class="video-react-volume-menu-button-horizontal video-react-vol-3 video-react-volume-menu-button video-react-menu-button-inline video-react-control video-react-button video-react-menu-button"
+            class="video-react-new-volume-menu-button-horizontal video-react-new-vol-3 video-react-new-volume-menu-button video-react-new-menu-button-inline video-react-new-control video-react-new-button video-react-new-menu-button"
+            manager="[object Object]"
+            order="4"
+            poster=""
+            preload="auto"
             role="button"
+            src="https://example.com/video.mp4"
+            store="[object Object]"
             tabindex="0"
           >
             <div
-              class="video-react-menu"
+              class="video-react-new-menu"
             >
               <div
-                class="video-react-menu-content"
+                class="video-react-new-menu-content"
               >
                 <div
                   aria-label="volume level"
                   aria-valuemax="100"
                   aria-valuemin="0"
-                  aria-valuenow="100.00"
-                  aria-valuetext="100.00%"
-                  class="video-react-volume-bar video-react-slider-bar video-react-slider-horizontal video-react-slider"
+                  aria-valuenow="100"
+                  aria-valuetext="100%"
+                  class="video-react-new-volume-bar video-react-new-slider-bar video-react-new-slider-horizontal video-react-new-slider"
                   role="slider"
                   tabindex="0"
                 >
                   <div
-                    class="video-react-volume-level"
+                    class="video-react-new-volume-level video-react-new-volume-level"
                     style="width: 100.00%;"
                   >
                     <span
-                      class="video-react-control-text"
+                      class="video-react-new-control-text"
                     />
                   </div>
                 </div>
@@ -88,14 +90,14 @@ exports[`Renderer:alert 1`] = `
             </div>
           </div>
           <div
-            class="video-react-current-time video-react-time-control video-react-control"
+            class="video-react-new-current-time video-react-new-time-control video-react-new-control"
           >
             <div
               aria-live="off"
-              class="video-react-current-time-display"
+              class="video-react-new-current-time-display"
             >
               <span
-                class="video-react-control-text"
+                class="video-react-new-control-text"
               >
                 Current Time 
               </span>
@@ -103,7 +105,7 @@ exports[`Renderer:alert 1`] = `
             </div>
           </div>
           <div
-            class="video-react-time-control video-react-time-divider"
+            class="video-react-new-time-control video-react-new-time-divider"
             dir="ltr"
           >
             <div>
@@ -113,14 +115,14 @@ exports[`Renderer:alert 1`] = `
             </div>
           </div>
           <div
-            class="video-react-duration video-react-time-control video-react-control"
+            class="video-react-new-duration video-react-new-time-control video-react-new-control"
           >
             <div
               aria-live="off"
-              class="video-react-duration-display"
+              class="video-react-new-duration-display"
             >
               <span
-                class="video-react-control-text"
+                class="video-react-new-control-text"
               >
                 Duration Time 
               </span>
@@ -128,37 +130,38 @@ exports[`Renderer:alert 1`] = `
             </div>
           </div>
           <div
-            class="video-react-progress-control video-react-control"
+            class="video-react-new-progress-control video-react-new-control"
           >
             <div
               aria-label="video progress bar"
               aria-valuemax="100"
               aria-valuemin="0"
-              aria-valuenow="NaN"
+              aria-valuenow="0"
               aria-valuetext="0:00"
-              class="video-react-progress-holder video-react-slider-horizontal video-react-slider"
+              class="video-react-new-progress-holder video-react-new-slider-horizontal video-react-new-slider"
               role="slider"
               tabindex="0"
             >
               <div
-                class="video-react-play-progress video-react-slider-bar"
+                class="video-react-new-play-progress video-react-new-slider-bar"
                 data-current-time="0:00"
+                style="width: 0.00%;"
               >
                 <span
-                  class="video-react-control-text"
+                  class="video-react-new-control-text"
                 >
-                  Progress: NaN%
+                  Progress: 0.00%
                 </span>
               </div>
             </div>
           </div>
           <button
-            class="video-react-icon-fullscreen video-react-fullscreen-control video-react-control video-react-button video-react-icon"
+            class="video-react-new-icon-fullscreen video-react-new-fullscreen-control video-react-new-control video-react-new-button video-react-new-icon"
             tabindex="0"
             type="button"
           >
             <span
-              class="video-react-control-text"
+              class="video-react-new-control-text"
             >
               Non-Fullscreen
             </span>

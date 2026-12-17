@@ -5,7 +5,6 @@ import Drawer from './Drawer';
 import {localeable, LocaleProps, themeable, ThemeProps} from 'amis-core';
 import Spinner from './Spinner';
 import PopUp from './PopUp';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import type {TestIdBuilder} from 'amis-core';
 
 export interface ConfirmBoxProps extends LocaleProps, ThemeProps {
@@ -19,7 +18,7 @@ export interface ConfirmBoxProps extends LocaleProps, ThemeProps {
   showTitle?: boolean;
   showFooter?: boolean;
   children?:
-    | JSX.Element
+    | React.JSX.Element
     | ((methods: {
         loading?: boolean;
         bodyRef: React.MutableRefObject<
@@ -30,7 +29,7 @@ export interface ConfirmBoxProps extends LocaleProps, ThemeProps {
         >;
         popOverContainer: () => HTMLElement | null | undefined;
         onConfirm: () => void;
-      }) => JSX.Element);
+      }) => React.JSX.Element);
   popOverContainer?: any;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
   position?: 'top' | 'right' | 'bottom' | 'left';
@@ -46,7 +45,7 @@ export interface ConfirmBoxProps extends LocaleProps, ThemeProps {
 }
 
 export function ConfirmBox({
-  type,
+  type = 'dialog',
   size,
   closeOnEsc,
   show,
@@ -60,7 +59,7 @@ export function ConfirmBox({
   onConfirm,
   beforeConfirm,
   popOverContainer,
-  position,
+  position = 'right',
   resizable,
   classnames: cx,
   className,
@@ -76,14 +75,10 @@ export function ConfirmBox({
   const [error, setError] = React.useState<string>();
   const bodyRef = React.useRef<
     {submit: () => Promise<Record<string, any>>} | undefined
-  >();
-  const bodyDomRef = React.useRef<HTMLElement | null>();
+  >(undefined);
+  const bodyDomRef = React.useRef<HTMLDivElement>(null);
   const getPopOverContainer = React.useCallback(() => {
-    const dom =
-      bodyDomRef.current && !(bodyDomRef.current as HTMLElement).nodeType
-        ? findDOMNode(bodyDomRef.current)
-        : null;
-    return dom?.parentElement;
+    return bodyDomRef.current?.parentElement;
   }, []);
   const handleConfirm = React.useCallback(async () => {
     setError('');
@@ -148,7 +143,7 @@ export function ConfirmBox({
             {title}
           </Modal.Header>
         ) : null}
-        <Modal.Body ref={bodyDomRef as any} className={bodyClassName}>
+        <Modal.Body elementRef={bodyDomRef} className={bodyClassName}>
           {typeof children === 'function'
             ? children({
                 bodyRef: bodyRef,
@@ -207,10 +202,7 @@ export function ConfirmBox({
             <div className={cx('Drawer-title')}>{title}</div>
           </div>
         ) : null}
-        <div
-          ref={bodyDomRef as any}
-          className={cx('Drawer-body', bodyClassName)}
-        >
+        <div ref={bodyDomRef} className={cx('Drawer-body', bodyClassName)}>
           {typeof children === 'function'
             ? children({
                 bodyRef: bodyRef,
@@ -242,10 +234,5 @@ export function ConfirmBox({
 
   return type === 'drawer' ? renderDrawer() : renderDialog();
 }
-
-ConfirmBox.defaultProps = {
-  type: 'dialog' as 'dialog',
-  position: 'right' as 'right'
-};
 
 export default localeable(themeable(ConfirmBox));

@@ -26,7 +26,7 @@ export default class Breadcrumb extends React.Component<
   readonly bcnContentRef = React.createRef<HTMLDivElement>();
 
   currentBreadcrumb: HTMLElement; // 记录当前面包屑元素
-  unReaction: () => void;
+  unReaction?: () => void;
   unSensor?: () => void;
 
   constructor(props: any) {
@@ -36,9 +36,13 @@ export default class Breadcrumb extends React.Component<
       showLeftScrollBtn: false,
       showRightScrollBtn: false
     };
+  }
 
+  private watchBreadcrumb() {
+    const {store} = this.props;
+    this.unReaction?.();
     this.unReaction = reaction(
-      () => this.props.store.bcn,
+      () => store.bcn,
       () => {
         // 内容变动时，自动触发一次计算
         this.refreshHandleScroll(true);
@@ -47,6 +51,7 @@ export default class Breadcrumb extends React.Component<
   }
 
   componentDidMount() {
+    this.watchBreadcrumb();
     const scrollElem = this.getCurBreadcrumb();
     const breadcrumbContainer = this.getBreadcrumbContainer();
 
@@ -59,8 +64,12 @@ export default class Breadcrumb extends React.Component<
     });
   }
 
+  componentDidUpdate(previous: BreadcrumbProps) {
+    if (previous.store !== this.props.store) this.watchBreadcrumb();
+  }
+
   componentWillUnmount() {
-    this.unReaction();
+    this.unReaction?.();
     if (this.unSensor) {
       this.unSensor();
       delete this.unSensor;

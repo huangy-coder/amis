@@ -10,13 +10,13 @@ export interface SchemaVariableListPickerProps extends SchemaVariableListProps {
     onClick: (e: React.MouseEvent) => void;
     setState: (state: any) => void;
     isOpened: boolean;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
   value?: any;
   title?: string;
   onConfirm?: (value?: any) => void;
   onCancel?: () => void;
   onPickerOpen?: (props: any) => any;
-  placeholderRender?: (props: any) => JSX.Element | null;
+  placeholderRender?: (props: any) => React.JSX.Element | null;
 }
 
 export class SchemaVariableListPicker extends React.Component<SchemaVariableListPickerProps> {

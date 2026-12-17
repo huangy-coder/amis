@@ -262,7 +262,25 @@ export function embed(
   };
 
   let amisProps: any = {};
+  let updateId = 0;
+  const pendingUpdates = new Map<number, () => void>();
+
   function createElements(props: any): any {
+    // 多次 root.render 可能合并为一次提交。只通知这一批的回调，
+    // 回调内再次调用 updateProps 时，等下一次提交再通知。
+    const currentUpdate = updateId;
+    const onCommit = (element: HTMLDivElement | null) => {
+      if (!element) return;
+      // RootRenderer 在 componentDidUpdate 中同步数据域。等其引发的
+      // 子组件提交完成后，宿主才可以读取最新 DOM。
+      queueMicrotask(() => {
+        pendingUpdates.forEach((notify, id) => {
+          if (id > currentUpdate) return;
+          pendingUpdates.delete(id);
+          notify();
+        });
+      });
+    };
     amisProps = {
       ...amisProps,
       ...props,
@@ -281,7 +299,10 @@ export function embed(
     };
 
     return (
-      <div className="amis-routes-wrapper">
+      <div
+        className="amis-routes-wrapper"
+        ref={pendingUpdates.size ? onCommit : undefined}
+      >
         <ToastComponent
           position={(env && env.toastPosition) || 'top-center'}
           closeButton={false}
@@ -305,6 +326,7 @@ export function embed(
 
   return Object.assign(scoped, {
     updateProps: (props: any, callback?: () => void) => {
+      if (callback) pendingUpdates.set(++updateId, callback);
       root.render(createElements(props));
     },
     updateSchema: (newSchema: any, props = {}) => {
@@ -312,6 +334,7 @@ export function embed(
       root.render(createElements(props));
     },
     unmount: () => {
+      pendingUpdates.clear();
       root.unmount();
     }
   });

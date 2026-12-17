@@ -6,8 +6,7 @@
 
 import Portal from 'react-overlays/Portal';
 import classNames from 'classnames';
-import ReactDOM from 'react-dom';
-import {findDomCompat as findDOMNode} from '../utils';
+import {DomRef, findDomCompat} from '../utils/findDomCompat';
 import React, {cloneElement} from 'react';
 import {
   autobind,
@@ -128,14 +127,14 @@ class Position extends React.Component<any, any> {
   }
 
   componentDidMount() {
-    this.overlay = findDOMNode(this) as HTMLDivElement;
+    this.overlay = this.props.hostRef.current;
     this.updatePosition(this.getTarget());
   }
 
   getTarget = () => {
     const {target} = this.props;
     const targetElement = typeof target === 'function' ? target() : target;
-    return (targetElement && findDOMNode(targetElement)) || null;
+    return (targetElement && findDomCompat(targetElement)) || null;
   };
 
   componentDidUpdate(prevProps: any) {
@@ -175,7 +174,7 @@ class Position extends React.Component<any, any> {
   }
 
   render() {
-    const {children, className, ...props} = this.props;
+    const {children, className, hostRef, ...props} = this.props;
     const {ready, positionLeft, positionTop, ...arrowPosition} = this.state;
 
     // These should not be forwarded to the child.
@@ -185,24 +184,26 @@ class Position extends React.Component<any, any> {
     delete props.shouldUpdatePosition;
 
     const child = React.Children.only(children);
-    return cloneElement(child, {
-      ...props,
-      ...arrowPosition,
-      // 防止 child offset 被 Overlay offset 覆盖
-      ...(child.props.offset ? {offset: child.props.offset} : {}),
-      // FIXME: Don't forward `positionLeft` and `positionTop` via both props
-      // and `props.style`.
-      positionLeft,
-      positionTop,
-      className: classNames(className, child.props.className),
-      style: {
-        ...child.props.style,
-        left: positionLeft,
-        top: positionTop,
-        visibility: ready ? undefined : 'hidden'
-      },
-      componentId: this.componentId
-    });
+    return hostRef.wrap(
+      cloneElement(child, {
+        ...props,
+        ...arrowPosition,
+        // 防止 child offset 被 Overlay offset 覆盖
+        ...(child.props.offset ? {offset: child.props.offset} : {}),
+        // FIXME: Don't forward `positionLeft` and `positionTop` via both props
+        // and `props.style`.
+        positionLeft,
+        positionTop,
+        className: classNames(className, child.props.className),
+        style: {
+          ...child.props.style,
+          left: positionLeft,
+          top: positionTop,
+          visibility: ready ? undefined : 'hidden'
+        },
+        componentId: this.componentId
+      })
+    );
   }
 }
 
@@ -250,6 +251,7 @@ export default class Overlay extends React.Component<
     };
   }
 
+  private overlayRef = new DomRef();
   position: any = null;
   positionRef = (position: any) => {
     this.position = position;
@@ -328,6 +330,7 @@ export default class Overlay extends React.Component<
           shouldUpdatePosition,
           offset
         }}
+        hostRef={this.overlayRef}
         ref={this.positionRef}
       >
         {child}
@@ -335,20 +338,24 @@ export default class Overlay extends React.Component<
     );
 
     if (Transition) {
-      let {onExit, onExiting, onEnter, onEntering, onEntered} = props;
+      const withNode = (callback?: (node: HTMLElement) => void) => () => {
+        const node = this.overlayRef.current;
+        if (node) callback?.(node);
+      };
 
       // This animates the child node by injecting props, so it must precede
       // anything that adds a wrapping div.
       child = (
         <Transition
+          nodeRef={this.overlayRef}
           in={props.show}
           appear
-          onExit={onExit}
-          onExiting={onExiting}
-          onExited={this.onHiddenListener}
-          onEnter={onEnter}
-          onEntering={onEntering}
-          onEntered={onEntered}
+          onExit={withNode(props.onExit)}
+          onExiting={withNode(props.onExiting)}
+          onExited={() => this.onHiddenListener(this.overlayRef.current!)}
+          onEnter={withNode(props.onEnter)}
+          onEntering={withNode(props.onEntering)}
+          onEntered={withNode(props.onEntered)}
         >
           {child}
         </Transition>
@@ -360,16 +367,8 @@ export default class Overlay extends React.Component<
       return (
         // @ts-ignore
         <Portal container={container}>
-          <RootClose onRootClose={props.onHide}>
-            {(ref: any) => {
-              if (React.isValidElement(child)) {
-                return React.cloneElement(child as React.ReactElement, {
-                  ref: ref
-                });
-              }
-
-              return <div ref={ref}>{child}</div>;
-            }}
+          <RootClose rootRef={this.overlayRef} onRootClose={props.onHide}>
+            {child}
           </RootClose>
         </Portal>
       );

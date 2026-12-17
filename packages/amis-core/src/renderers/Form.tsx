@@ -1,6 +1,6 @@
 import React from 'react';
 import {Renderer, RendererProps} from '../factory';
-import {FormStore, IFormStore} from '../store/form';
+import {flushingForms, FormStore, IFormStore} from '../store/form';
 import {
   Api,
   SchemaNode,
@@ -519,6 +519,7 @@ export default class Form extends React.Component<FormProps, object> {
   shouldLoadInitApi: boolean = false;
   timer: ReturnType<typeof setTimeout>;
   mounted: boolean;
+  private initRequestStarted = false;
   lazyEmitChange = debouce(this.emitChange.bind(this), 250, {
     trailing: true,
     leading: false
@@ -562,8 +563,7 @@ export default class Form extends React.Component<FormProps, object> {
     this.dispatchEvent = this.dispatchEvent.bind(this);
     this.flush = this.flush.bind(this);
 
-    const {store, canAccessSuperData, persistData, simpleMode, formLazyChange} =
-      props;
+    const {store, canAccessSuperData, persistData, simpleMode} = props;
 
     store.setCanAccessSuperData(canAccessSuperData !== false);
     store.setPersistData(persistData);
@@ -571,13 +571,13 @@ export default class Form extends React.Component<FormProps, object> {
     if (simpleMode) {
       store.setInited(true);
     }
+  }
 
-    if (
-      store &&
-      store.parentStore &&
-      store.parentStore.storeType === 'ComboStore'
-    ) {
+  private registerComboRow(store: IFormStore) {
+    if (store.parentStore?.storeType === 'ComboStore') {
       const combo = store.parentStore as IComboStore;
+      // StrictMode 重放挂载时会复用同一个子表单，销毁时由 ComboStore 注销。
+      if (combo.formsRef.includes(store.id)) return;
       combo.addForm(store);
       combo.forms.forEach(form =>
         form.items.forEach(
@@ -585,7 +585,10 @@ export default class Form extends React.Component<FormProps, object> {
         )
       );
     }
+  }
 
+  private watchInit() {
+    const {store, formLazyChange} = this.props;
     // withStore 里面与上层数据会做同步
     // 这个时候变更的数据没有同步 onChange 出去，出现数据不一致的问题。
     // https://github.com/baidu/amis/issues/8773
@@ -604,20 +607,9 @@ export default class Form extends React.Component<FormProps, object> {
   }
 
   componentDidMount() {
-    const {
-      initApi,
-      initFetch,
-      initFetchOn,
-      initAsyncApi,
-      initFinishedField,
-      initCheckInterval,
-      store,
-      messages: {fetchSuccess, fetchFailed},
-      onValidate,
-      onValidChange,
-      promptPageLeave,
-      env
-    } = this.props;
+    this.registerComboRow(this.props.store);
+    this.watchInit();
+    const {store, onValidate, onValidChange, promptPageLeave, env} = this.props;
     const rules = this.getNormalizedRules();
     this.mounted = true;
 
@@ -682,7 +674,28 @@ export default class Form extends React.Component<FormProps, object> {
       );
     }
 
+    this.initData();
+    if (promptPageLeave) {
+      window.addEventListener('beforeunload', this.beforePageUnload);
+      this.unBlockRouting = env.blockRouting?.(this.blockRouting) ?? undefined;
+    }
+  }
+
+  private initData() {
+    const {
+      initApi,
+      initFetch,
+      initFetchOn,
+      initAsyncApi,
+      initFinishedField,
+      initCheckInterval,
+      store,
+      messages: {fetchSuccess, fetchFailed}
+    } = this.props;
     if (isEffectiveApi(initApi, store.data, initFetch, initFetchOn)) {
+      // 同一实例只发起一条初始化链。重复进入会提前触发 submitOnInit。
+      if (this.initRequestStarted) return;
+      this.initRequestStarted = true;
       store
         .fetchInitData(initApi as any, store.data, {
           successMessage: fetchSuccess,
@@ -708,22 +721,19 @@ export default class Form extends React.Component<FormProps, object> {
           }
         })
         .then(this.initInterval)
-        .then(() =>
-          this.props.dispatchEvent(
+        .then(() => {
+          if (!this.mounted || !isAlive(store)) return;
+          return this.props.dispatchEvent(
             'initApiFinished',
             injectObjectChain(store.data, {
               __trigger: 'init'
             })
-          )
-        )
+          );
+        })
         .then(this.onInit);
     } else {
-      setTimeout(this.onInit.bind(this), 4);
-    }
-
-    if (promptPageLeave) {
-      window.addEventListener('beforeunload', this.beforePageUnload);
-      this.unBlockRouting = env.blockRouting?.(this.blockRouting) ?? undefined;
+      const timer = setTimeout(this.onInit, 4);
+      this.toDispose.push(() => clearTimeout(timer));
     }
   }
 
@@ -827,7 +837,7 @@ export default class Form extends React.Component<FormProps, object> {
   async onInit() {
     const {onInit, store, persistData, submitOnInit, dispatchEvent} =
       this.props;
-    if (!isAlive(store)) {
+    if (!this.mounted || !isAlive(store)) {
       return;
     }
 
@@ -1071,14 +1081,15 @@ export default class Form extends React.Component<FormProps, object> {
   }
 
   // 如果开启了 lazyChange，需要一个 flush 方法把队列中值应用上。
-  flushing = false;
-  async flush() {
-    try {
-      if (this.flushing) {
-        return;
-      }
+  get flushing() {
+    return flushingForms.has(this.props.store);
+  }
 
-      this.flushing = true;
+  async flush() {
+    if (this.flushing) return;
+    const {store} = this.props;
+    try {
+      flushingForms.add(store);
       const hooks = this.hooks['flush'] || [];
       // 得有顺序，有些可能依赖上一个的结果
       for (let hook of hooks) {
@@ -1088,7 +1099,7 @@ export default class Form extends React.Component<FormProps, object> {
         await this.lazyEmitChange.flush();
       }
     } finally {
-      this.flushing = false;
+      flushingForms.delete(store);
     }
   }
 
@@ -1348,7 +1359,8 @@ export default class Form extends React.Component<FormProps, object> {
       translate: __
     } = this.props;
 
-    // 做动作之前，先把数据同步一下。
+    // flush 期间 React 可能已更新 props，需提前判断按钮是否使用当前表单数据。
+    const useFormData = data === this.props.data || data === store.data;
     if (!action.skipFormFlush) {
       await this.flush();
     }
@@ -1362,7 +1374,7 @@ export default class Form extends React.Component<FormProps, object> {
     }
 
     // 如果 data 就是当前层，则 flush 一下。
-    if (data === this.props.data) {
+    if (useFormData) {
       data = store.data;
     }
 
@@ -2039,10 +2051,10 @@ export default class Form extends React.Component<FormProps, object> {
       };
     }
 
-    const props = {
-      ...this.props,
-      ...otherProps
-    };
+    const props =
+      otherProps && Object.keys(otherProps).length
+        ? {...this.props, ...otherProps}
+        : this.props;
     const form = this.props.store;
     const {
       render,
@@ -2355,7 +2367,7 @@ export default class Form extends React.Component<FormProps, object> {
       themeCss
     } = this.props;
 
-    let body: JSX.Element = this.renderBody();
+    let body: React.JSX.Element = this.renderBody();
 
     if (wrapWithPanel) {
       body = render(
@@ -2421,7 +2433,7 @@ export default class Form extends React.Component<FormProps, object> {
           }),
           affixFooter
         }
-      ) as JSX.Element;
+      ) as React.JSX.Element;
     }
 
     if (lazyLoad) {
@@ -2435,14 +2447,9 @@ export default class Form extends React.Component<FormProps, object> {
 export class FormRendererBase extends Form {
   static contextType = ScopedContext;
 
-  constructor(props: FormProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
-    scoped.registerComponent(this);
-  }
-
   componentDidMount() {
+    const scoped = this.context as IScopedContext;
+    scoped.registerComponent(this);
     super.componentDidMount();
 
     if (this.props.autoFocus) {
@@ -2489,6 +2496,14 @@ export class FormRendererBase extends Form {
 
     if (action.target && action.actionType !== 'reload') {
       const scoped = this.context as IScopedContext;
+      const {store} = this.props;
+      // 指定目标的按钮绕过了基类的 handleAction，也要同步尚未写回的表单项。
+      const useFormData = ctx === this.props.data || ctx === store.data;
+      if (!action.skipFormFlush) {
+        await this.flush();
+      }
+      if (!isAlive(store)) return;
+      if (useFormData) ctx = store.data;
 
       return Promise.all(
         action.target.split(',').map(name => {

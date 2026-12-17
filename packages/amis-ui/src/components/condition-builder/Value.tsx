@@ -70,7 +70,7 @@ export class Value extends React.Component<ValueProps> {
       onFocus,
       onBlur
     } = this.props;
-    let input: JSX.Element | undefined = undefined;
+    let input: React.JSX.Element | undefined = undefined;
     if (formula) {
       // 如果配置了 formula 字段，则所有的输入变为 formula 形式
       formula = {

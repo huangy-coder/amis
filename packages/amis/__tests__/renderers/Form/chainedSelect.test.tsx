@@ -4,15 +4,10 @@
  * 1. 基础使用
  */
 
-import {
-  render,
-  waitFor,
-  fireEvent,
-  waitForElementToBeRemoved
-} from '@testing-library/react';
+import {render, waitFor, fireEvent} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender} from '../../../src';
-import {makeEnv, replaceReactAriaIds, wait} from '../../helper';
+import {makeEnv, replaceReactAriaIds} from '../../helper';
 
 test('Renderer:chained-select', async () => {
   const fetcher = jest.fn().mockImplementation((config: any) => {
@@ -61,7 +56,7 @@ test('Renderer:chained-select', async () => {
       }
     });
   });
-  const {container, findByText, getByText, getByTestId} = render(
+  const {container, getByText, queryByTestId} = render(
     amisRender(
       {
         type: 'form',
@@ -83,7 +78,6 @@ test('Renderer:chained-select', async () => {
       })
     )
   );
-  await wait(500);
 
   await waitFor(() => {
     expect(fetcher).toBeCalledTimes(3);
@@ -93,17 +87,18 @@ test('Renderer:chained-select', async () => {
       maxLevel: '4'
     });
     expect(getByText('B 1')).toBeInTheDocument();
-    expect(
-      container.querySelector('[data-testid="spinner"]')
-    ).not.toBeInTheDocument();
+    expect(queryByTestId('spinner')).not.toBeInTheDocument();
   });
 
   fireEvent.click(getByText('请选择'));
   expect(getByText('D 2')).toBeInTheDocument();
   fireEvent.click(getByText('D 2'));
 
-  await wait(100);
-  expect(fetcher).toBeCalledTimes(4);
+  await waitFor(() => {
+    expect(fetcher).toBeCalledTimes(4);
+    expect(queryByTestId('spinner')).not.toBeInTheDocument();
+    expect(getByText('请选择')).toBeInTheDocument();
+  });
   expect(fetcher.mock.calls[3][0].query).toMatchObject({
     parentId: 'd',
     level: 3,
@@ -116,6 +111,7 @@ test('Renderer:chained-select', async () => {
 
   await waitFor(() => {
     expect(fetcher).toBeCalledTimes(5);
+    expect(queryByTestId('spinner')).not.toBeInTheDocument();
   });
 
   expect(container).not.toHaveTextContent('请选择');

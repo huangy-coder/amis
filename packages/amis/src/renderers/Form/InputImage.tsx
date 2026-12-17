@@ -11,10 +11,11 @@ import {
   localeFormatter,
   AMISFormItem
 } from 'amis-core';
-// import 'cropperjs/dist/cropper.css';
+import type {ReactCropperElement} from 'react-cropper';
 const Cropper = React.lazy(() => import('react-cropper'));
 import DropZone from 'react-dropzone';
-import {FileRejection, ErrorCode, DropEvent} from 'react-dropzone';
+import {ErrorCode} from 'react-dropzone';
+import type {RejectedFile} from './InputFile';
 import 'blueimp-canvastoblob';
 import find from 'lodash/find';
 import {Payload, ActionObject} from 'amis-core';
@@ -462,7 +463,7 @@ export default class ImageControl extends React.Component<
     file: any;
     executor: () => void;
   }> = [];
-  cropper: Cropper;
+  cropper: ReactCropperElement['cropper'];
   dropzone = React.createRef<any>();
   frameImageRef = React.createRef<any>();
   current: FileValue | FileX | null = null;
@@ -663,8 +664,8 @@ export default class ImageControl extends React.Component<
   }
 
   handleDropRejected(
-    rejectedFiles: FileRejection[],
-    evt: React.DragEvent<any>
+    rejectedFiles: readonly RejectedFile[],
+    evt: Pick<Event, 'type'>
   ) {
     if (evt.type !== 'change' && evt.type !== 'drop') {
       return;
@@ -1073,7 +1074,7 @@ export default class ImageControl extends React.Component<
     );
   }
 
-  handleDrop(files: Array<FileX>, e?: any, event?: DropEvent) {
+  handleDrop(files: Array<FileX>, e?: any, event?: Pick<Event, 'type'>) {
     const {multiple, crop, dropCrop} = this.props;
 
     if (!files.length && Array.isArray(e)) {
@@ -1427,7 +1428,7 @@ export default class ImageControl extends React.Component<
   }
 
   handleClick() {
-    (this.refs.dropzone as any).open();
+    this.dropzone.current?.open();
   }
 
   handleImageLoaded(index: number, e: React.UIEvent<any>) {

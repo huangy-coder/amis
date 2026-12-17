@@ -31,7 +31,7 @@ export interface PopUpPorps extends ThemeProps, LocaleProps {
   onConfirm?: (value: any) => void;
   showClose?: boolean;
   placement?: 'left' | 'center' | 'right';
-  header?: JSX.Element;
+  header?: React.JSX.Element;
   children?: React.ReactNode | Array<React.ReactNode>;
   onExited?: () => void;
   onEntered?: () => void;
@@ -46,6 +46,10 @@ const fadeStyles: {
   [ENTERING]: 'in'
 };
 export class PopUp extends React.PureComponent<PopUpPorps> {
+  private transitionRef = React.createRef<HTMLDivElement>();
+  get element() {
+    return this.transitionRef.current;
+  }
   scrollTop: number = 0;
   static defaultProps = {
     className: '',
@@ -103,6 +107,7 @@ export class PopUp extends React.PureComponent<PopUpPorps> {
     return (
       <Portal container={container}>
         <Transition
+          nodeRef={this.transitionRef}
           onEntered={onEntered}
           onExit={onExited}
           mountOnEnter
@@ -114,6 +119,7 @@ export class PopUp extends React.PureComponent<PopUpPorps> {
           {(status: string) => {
             return (
               <div
+                ref={this.transitionRef}
                 className={cx(`${ns}PopUp`, className, fadeStyles[status])}
                 style={outerStyle}
                 {...rest}

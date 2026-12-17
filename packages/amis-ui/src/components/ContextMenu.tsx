@@ -1,6 +1,7 @@
 import {ClassNamesFn, themeable} from 'amis-core';
-import React, {version} from 'react';
-import {render} from 'react-dom';
+import React from 'react';
+import {flushSync} from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import {autobind, calculatePosition} from 'amis-core';
 import Transition, {
   ENTERED,
@@ -9,7 +10,6 @@ import Transition, {
 } from 'react-transition-group/Transition';
 import debounce from 'lodash/debounce';
 import type {DebouncedFunc} from 'lodash';
-// import {createRoot} from 'react-dom/client';
 const fadeStyles: {
   [propName: string]: string;
 } = {
@@ -42,7 +42,7 @@ export type MenuDivider = '|';
 
 interface ContextMenuState {
   isOpened: boolean;
-  menus: Array<MenuItem | MenuDivider> | (() => JSX.Element);
+  menus: Array<MenuItem | MenuDivider> | (() => React.JSX.Element);
   x: number;
   y: number;
   cursorX: number;
@@ -60,19 +60,15 @@ export class ContextMenu extends React.Component<
   static instance: any = null;
   debounceCalculatePosition: DebouncedFunc<(menu: HTMLElement) => void>;
   static async getInstance() {
+    // 先退出当前提交阶段，再检查是否已有并发调用完成挂载。
+    await Promise.resolve();
     if (!ContextMenu.instance || ContextMenu.instance.unmount) {
       const container = document.body;
       const div = document.createElement('div');
       container.appendChild(div);
 
-      // if (parseInt(version.split('.')[0], 10) >= 18) {
-      //   const root = createRoot(div);
-      //   await new Promise<void>(resolve =>
-      //     root.render(<ThemedContextMenu ref={() => resolve()} />)
-      //   );
-      // } else {
-      render(<ThemedContextMenu />, div);
-      // }
+      const root = createRoot(div);
+      flushSync(() => root.render(<ThemedContextMenu />));
     }
 
     return ContextMenu.instance;
@@ -87,8 +83,8 @@ export class ContextMenu extends React.Component<
     cursorY: -99999
   };
 
-  menuRef: React.RefObject<HTMLDivElement> = React.createRef();
-  contentRef: React.RefObject<HTMLDivElement> = React.createRef();
+  menuRef = React.createRef<HTMLDivElement>();
+  contentRef = React.createRef<HTMLDivElement>();
   originInstance: this | null;
   prevInfo: {
     // 记录当前右键位置: 方便下一次做对比
@@ -346,12 +342,17 @@ export class ContextMenu extends React.Component<
 
     return (
       <Transition
+        nodeRef={this.menuRef}
         mountOnEnter
         unmountOnExit
-        onEnter={this.handleEnter}
+        onEnter={() =>
+          this.menuRef.current && this.handleEnter(this.menuRef.current)
+        }
         in={this.state.isOpened}
         timeout={500}
-        onEntered={this.handleEntered}
+        onEntered={() =>
+          this.menuRef.current && this.handleEntered(this.menuRef.current)
+        }
       >
         {(status: string) => (
           <div

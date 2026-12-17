@@ -75,7 +75,10 @@ const SpinnerSharedStore = types
        * @returns {boolean} 是否可以进入 loading
        */
       checkLoading: (spinnerContainerWillCheck: HTMLElement | null) => {
-        if (self.spinningContainers.has(spinnerContainerWillCheck)) {
+        if (
+          spinnerContainerWillCheck &&
+          self.spinningContainers.has(spinnerContainerWillCheck)
+        ) {
           if (!self.spinningContainers.size) {
             return false;
           }
@@ -106,6 +109,7 @@ export class Spinner extends React.Component<
   SpinnerProps,
   {spinning: boolean; showMarker: boolean; idDarkBg: boolean}
 > {
+  private transitionRef = React.createRef<HTMLDivElement>();
   static defaultProps = {
     show: true,
     className: '',
@@ -223,6 +227,7 @@ export class Spinner extends React.Component<
           <span className={cx('Spinner-mark')} ref={this.spinnerRef as any} />
         )}
         <Transition
+          nodeRef={this.transitionRef}
           mountOnEnter
           unmountOnExit
           in={this.state.spinning}
@@ -238,6 +243,7 @@ export class Spinner extends React.Component<
 
                 {/* spinner图标和文案 */}
                 <div
+                  ref={this.transitionRef}
                   data-testid="spinner"
                   className={cx(
                     `Spinner`,

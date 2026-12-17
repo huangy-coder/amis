@@ -6,19 +6,15 @@
 import React from 'react';
 import {
   Player,
-  Shortcut,
-  BigPlayButton,
+  Shortcut as PlayerShortcut,
   ControlBar,
-  PlaybackRateMenuButton
-  // @ts-ignore
-} from 'video-react';
+  PlaybackRateMenuButton as PlayerRateMenuButton
+} from 'video-react-new';
 import {autobind, getPropValue, padArr} from 'amis-core';
 import {Renderer, RendererProps} from 'amis-core';
 import {resolveVariable} from 'amis-core';
 import {filter} from 'amis-core';
 import {CustomStyle, setThemeClassName} from 'amis-core';
-// import css
-// import 'video-react/dist/video-react.css';
 import {BaseSchema, AMISClassName, SchemaUrlPath} from '../Schema';
 import {AMISSchemaBase} from 'amis-core';
 
@@ -377,6 +373,15 @@ export class HlsSource extends React.Component<HlsSourceProps, any> {
   }
 }
 
+// Player 在渲染时注入 player 和 actions，并根据 disabled 过滤子组件。
+const Shortcut = PlayerShortcut as React.ComponentType<
+  Partial<React.ComponentProps<typeof PlayerShortcut>> & {disabled?: boolean}
+>;
+const PlaybackRateMenuButton = PlayerRateMenuButton as React.ComponentType<{
+  rates: number[];
+  order: number;
+}>;
+
 export interface VideoProps
   extends RendererProps,
     Omit<AMISVideoSchema, 'className'> {
@@ -419,39 +424,34 @@ export default class Video extends React.Component<VideoProps, VideoState> {
     this.setError = this.setError.bind(this);
   }
   @autobind
-  async handleVideoPlay(
-    currentTime: Array<string | number>,
-    duration: string | number,
-    src: string
-  ) {
+  async handleVideoPlay(event: React.SyntheticEvent<HTMLVideoElement>) {
+    const {currentTime, duration, currentSrc, src} = event.currentTarget;
     const {dispatchEvent} = this.props;
     const renderEvent = await dispatchEvent('play', {
       currentTime,
       duration,
-      src
+      src: currentSrc || src
     });
     if (renderEvent?.prevented) {
       return;
     }
   }
   @autobind
-  async handleVideoPause(
-    currentTime: Array<string | number>,
-    duration: string | number,
-    src: string
-  ) {
+  async handleVideoPause(event: React.SyntheticEvent<HTMLVideoElement>) {
+    const {currentTime, duration, currentSrc, src} = event.currentTarget;
     const {dispatchEvent} = this.props;
     const renderEvent = await dispatchEvent('pause', {
       currentTime,
       duration,
-      src
+      src: currentSrc || src
     });
     if (renderEvent?.prevented) {
       return;
     }
   }
   @autobind
-  async handleVideoEnded(duration: string | number) {
+  async handleVideoEnded(event: React.SyntheticEvent<HTMLVideoElement>) {
+    const {duration} = event.currentTarget;
     const {dispatchEvent} = this.props;
     const renderEvent = await dispatchEvent('ended', {
       duration
@@ -728,6 +728,7 @@ export default class Video extends React.Component<VideoProps, VideoState> {
       <div className={cx('Video-player', playerClassName)}>
         <Player
           ref={this.playerRef}
+          bigPlayButtonPosition="center"
           poster={filter(poster, data, '| raw')}
           src={src}
           autoPlay={autoPlay}
@@ -743,7 +744,6 @@ export default class Video extends React.Component<VideoProps, VideoState> {
               <PlaybackRateMenuButton rates={rates} order={7.1} />
             </ControlBar>
           ) : null}
-          <BigPlayButton position="center" />
           {sourceNode}
           <Shortcut disabled />
         </Player>

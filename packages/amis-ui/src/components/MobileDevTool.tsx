@@ -1,6 +1,6 @@
 import React, {useEffect, useRef} from 'react';
 import {Icon} from './icons';
-import {Select} from 'amis-ui';
+import Select from './Select';
 import debounce from 'lodash/debounce';
 import {Portal} from 'react-overlays';
 
@@ -111,7 +111,7 @@ export default function MobileDevTool(props: {
         localStorage.getItem('amis-mobile-dev-tool-dimension') || 'null'
       ) || dimensions[1]
   );
-  const defaultScale = useRef<number>();
+  const defaultScale = useRef<number | undefined>(undefined);
   const [scale, setScale] = React.useState(100);
   const [autoScale, setAutoScale] = React.useState(100);
 

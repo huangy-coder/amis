@@ -1,0 +1,1041 @@
+{
+  "started": "2026-12-16T16:59:12.460Z",
+  "browser": "Chrome/159.0.8154.59",
+  "node": "v20.20.2",
+  "platform": "darwin-arm64",
+  "cpu": "Apple M5 Pro",
+  "renderer": "crud",
+  "rounds": 1,
+  "current": {
+    "sha256": "100b429ba7525fe89678b92a010954d49443b16cb87562f793e7724462c0da7d",
+    "gzipBytes": 674463,
+    "cssGzipBytes": 312826,
+    "samples": [
+      {
+        "tableMountMs": 250.1,
+        "tableRowBuilds": 82,
+        "frameMs": [
+          16.7,
+          16.6,
+          16.8,
+          16.6,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6,
+          16.7,
+          16.7,
+          16.6
+        ],
+        "scrollTaskMs": 279.814,
+        "scrollScriptMs": 157.35,
+        "formMountMs": 98,
+        "inputLoads": 1,
+        "inputMs": [
+          21.3,
+          19.2,
+          20.5,
+          20.1,
+          20.8,
+          20.1,
+          20,
+          20,
+          18.6,
+          18.4,
+          18.8,
+          18.3,
+          19.2,
+          18.2,
+          18.4,
+          18.4,
+          18,
+          18.2,
+          18.5,
+          17.5
+        ],
+        "expressionsMs": [
+          4.7,
+          4.8,
+          4.5,
+          4.2,
+          4.3,
+          3.9,
+          3.9
+        ],
+        "pageMountMs": 47.4,
+        "dialogOpenMs": [
+          16.5,
+          16.7,
+          16.8,
+          16.9,
+          16.9
+        ]
+      }
+    ],
+    "summary": {
+      "tableMountMs": 250.1,
+      "tableRowBuilds": 82,
+      "frameMsP95": 16.7,
+      "frameMs": 16.7,
+      "scrollTaskMs": 279.814,
+      "scrollScriptMs": 157.35,
+      "formMountMs": 98,
+      "inputLoads": 1,
+      "inputMsP95": 20.8,
+      "inputMs": 18.6,
+      "expressionsMsP95": 4.8,
+      "expressionsMs": 4.3,
+      "pageMountMs": 47.4,
+      "dialogOpenMsP95": 16.9,
+      "dialogOpenMs": 16.8,
+      "gzipBytes": 674463
+    },
+    "dialogMemory": [
+      {
+        "opens": 10,
+        "JSHeapUsedSize": 15067828,
+        "nodes": 942,
+        "jsEventListeners": 337,
+        "types": {
+          "synthetic": {
+            "count": 31,
+            "bytes": 0
+          },
+          "native": {
+            "count": 109625,
+            "bytes": 11869166
+          },
+          "string": {
+            "count": 56345,
+            "bytes": 563628
+          },
+          "object shape": {
+            "count": 19066,
+            "bytes": 1068880
+          },
+          "code": {
+            "count": 74937,
+            "bytes": 5120484
+          },
+          "array": {
+            "count": 15962,
+            "bytes": 2919872
+          },
+          "number": {
+            "count": 30878,
+            "bytes": 2004
+          },
+          "symbol": {
+            "count": 223,
+            "bytes": 2736
+          },
+          "object": {
+            "count": 71412,
+            "bytes": 2480204
+          },
+          "closure": {
+            "count": 42554,
+            "bytes": 1241720
+          },
+          "sliced string": {
+            "count": 27,
+            "bytes": 540
+          },
+          "concatenated string": {
+            "count": 15748,
+            "bytes": 314960
+          },
+          "regexp": {
+            "count": 328,
+            "bytes": 7872
+          }
+        }
+      },
+      {
+        "opens": 20,
+        "JSHeapUsedSize": 15196556,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 30,
+        "JSHeapUsedSize": 15279928,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 40,
+        "JSHeapUsedSize": 15353124,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 50,
+        "JSHeapUsedSize": 15424492,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 60,
+        "JSHeapUsedSize": 15506560,
+        "nodes": 942,
+        "jsEventListeners": 337,
+        "types": {
+          "synthetic": {
+            "count": 31,
+            "bytes": 0
+          },
+          "native": {
+            "count": 110213,
+            "bytes": 11899134
+          },
+          "string": {
+            "count": 56346,
+            "bytes": 563708
+          },
+          "object shape": {
+            "count": 19070,
+            "bytes": 1069260
+          },
+          "code": {
+            "count": 76340,
+            "bytes": 5530632
+          },
+          "array": {
+            "count": 15963,
+            "bytes": 2920468
+          },
+          "number": {
+            "count": 30879,
+            "bytes": 2016
+          },
+          "symbol": {
+            "count": 223,
+            "bytes": 2736
+          },
+          "object": {
+            "count": 71420,
+            "bytes": 2480344
+          },
+          "closure": {
+            "count": 42554,
+            "bytes": 1241720
+          },
+          "concatenated string": {
+            "count": 15739,
+            "bytes": 314780
+          },
+          "regexp": {
+            "count": 328,
+            "bytes": 7872
+          },
+          "sliced string": {
+            "count": 27,
+            "bytes": 540
+          }
+        }
+      },
+      {
+        "opens": 70,
+        "JSHeapUsedSize": 15540120,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 80,
+        "JSHeapUsedSize": 15576192,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 90,
+        "JSHeapUsedSize": 15658488,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 100,
+        "JSHeapUsedSize": 15676424,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 110,
+        "JSHeapUsedSize": 15731220,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 120,
+        "JSHeapUsedSize": 15763948,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 130,
+        "JSHeapUsedSize": 15814228,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 140,
+        "JSHeapUsedSize": 15817052,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 150,
+        "JSHeapUsedSize": 15828564,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 160,
+        "JSHeapUsedSize": 15832928,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 170,
+        "JSHeapUsedSize": 15837984,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 180,
+        "JSHeapUsedSize": 15866804,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 190,
+        "JSHeapUsedSize": 15895160,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 200,
+        "JSHeapUsedSize": 15905984,
+        "nodes": 942,
+        "jsEventListeners": 337,
+        "types": {
+          "synthetic": {
+            "count": 31,
+            "bytes": 0
+          },
+          "native": {
+            "count": 110810,
+            "bytes": 11934054
+          },
+          "string": {
+            "count": 56351,
+            "bytes": 563788
+          },
+          "object shape": {
+            "count": 19076,
+            "bytes": 1069552
+          },
+          "code": {
+            "count": 77651,
+            "bytes": 5893364
+          },
+          "array": {
+            "count": 15963,
+            "bytes": 2921628
+          },
+          "number": {
+            "count": 30880,
+            "bytes": 2016
+          },
+          "symbol": {
+            "count": 223,
+            "bytes": 2736
+          },
+          "object": {
+            "count": 71422,
+            "bytes": 2480396
+          },
+          "closure": {
+            "count": 42554,
+            "bytes": 1241720
+          },
+          "concatenated string": {
+            "count": 15748,
+            "bytes": 314960
+          },
+          "regexp": {
+            "count": 328,
+            "bytes": 7872
+          },
+          "sliced string": {
+            "count": 27,
+            "bytes": 540
+          }
+        }
+      },
+      {
+        "opens": 210,
+        "JSHeapUsedSize": 15927144,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 220,
+        "JSHeapUsedSize": 15942912,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 230,
+        "JSHeapUsedSize": 15944476,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 240,
+        "JSHeapUsedSize": 15956732,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 250,
+        "JSHeapUsedSize": 15964640,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 260,
+        "JSHeapUsedSize": 16074260,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 270,
+        "JSHeapUsedSize": 16088320,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 280,
+        "JSHeapUsedSize": 16088708,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 290,
+        "JSHeapUsedSize": 16086024,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 300,
+        "JSHeapUsedSize": 16093092,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 310,
+        "JSHeapUsedSize": 16094144,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 320,
+        "JSHeapUsedSize": 16094844,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 330,
+        "JSHeapUsedSize": 16099160,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 340,
+        "JSHeapUsedSize": 16099632,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 350,
+        "JSHeapUsedSize": 16101200,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 360,
+        "JSHeapUsedSize": 16106052,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 370,
+        "JSHeapUsedSize": 16107632,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 380,
+        "JSHeapUsedSize": 16109212,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 390,
+        "JSHeapUsedSize": 16110444,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 400,
+        "JSHeapUsedSize": 16116324,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 410,
+        "JSHeapUsedSize": 16118232,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 420,
+        "JSHeapUsedSize": 16124300,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 430,
+        "JSHeapUsedSize": 16139856,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 440,
+        "JSHeapUsedSize": 16148588,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 450,
+        "JSHeapUsedSize": 16151380,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 460,
+        "JSHeapUsedSize": 16152232,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 470,
+        "JSHeapUsedSize": 16168260,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 480,
+        "JSHeapUsedSize": 16173412,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 490,
+        "JSHeapUsedSize": 16205712,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 500,
+        "JSHeapUsedSize": 16211884,
+        "nodes": 942,
+        "jsEventListeners": 337,
+        "types": {
+          "synthetic": {
+            "count": 31,
+            "bytes": 0
+          },
+          "native": {
+            "count": 111236,
+            "bytes": 11971918
+          },
+          "string": {
+            "count": 56355,
+            "bytes": 563828
+          },
+          "object shape": {
+            "count": 19076,
+            "bytes": 1069552
+          },
+          "code": {
+            "count": 78300,
+            "bytes": 6158908
+          },
+          "array": {
+            "count": 15963,
+            "bytes": 2924244
+          },
+          "number": {
+            "count": 30882,
+            "bytes": 2004
+          },
+          "symbol": {
+            "count": 223,
+            "bytes": 2736
+          },
+          "object": {
+            "count": 71422,
+            "bytes": 2480396
+          },
+          "closure": {
+            "count": 42554,
+            "bytes": 1241720
+          },
+          "concatenated string": {
+            "count": 15748,
+            "bytes": 314960
+          },
+          "regexp": {
+            "count": 328,
+            "bytes": 7872
+          },
+          "sliced string": {
+            "count": 27,
+            "bytes": 540
+          }
+        }
+      },
+      {
+        "opens": 510,
+        "JSHeapUsedSize": 16230644,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 520,
+        "JSHeapUsedSize": 16284708,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 530,
+        "JSHeapUsedSize": 16282964,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 540,
+        "JSHeapUsedSize": 16296692,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 550,
+        "JSHeapUsedSize": 16296692,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 560,
+        "JSHeapUsedSize": 16314992,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 570,
+        "JSHeapUsedSize": 16320920,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 580,
+        "JSHeapUsedSize": 16319364,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 590,
+        "JSHeapUsedSize": 16315868,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 600,
+        "JSHeapUsedSize": 16319988,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 610,
+        "JSHeapUsedSize": 16319988,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 620,
+        "JSHeapUsedSize": 16325116,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 630,
+        "JSHeapUsedSize": 16325916,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 640,
+        "JSHeapUsedSize": 16328804,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 650,
+        "JSHeapUsedSize": 16326352,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 660,
+        "JSHeapUsedSize": 16332428,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 670,
+        "JSHeapUsedSize": 16335352,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 680,
+        "JSHeapUsedSize": 16328040,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 690,
+        "JSHeapUsedSize": 16329124,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 700,
+        "JSHeapUsedSize": 16336176,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 710,
+        "JSHeapUsedSize": 16333244,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 720,
+        "JSHeapUsedSize": 16335784,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 730,
+        "JSHeapUsedSize": 16336432,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 740,
+        "JSHeapUsedSize": 16336252,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 750,
+        "JSHeapUsedSize": 16337224,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 760,
+        "JSHeapUsedSize": 16334568,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 770,
+        "JSHeapUsedSize": 16329096,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 780,
+        "JSHeapUsedSize": 16333564,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 790,
+        "JSHeapUsedSize": 16334212,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 800,
+        "JSHeapUsedSize": 16346248,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 810,
+        "JSHeapUsedSize": 16346248,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 820,
+        "JSHeapUsedSize": 16346112,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 830,
+        "JSHeapUsedSize": 16345672,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 840,
+        "JSHeapUsedSize": 16350968,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 850,
+        "JSHeapUsedSize": 16354296,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 860,
+        "JSHeapUsedSize": 16355840,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 870,
+        "JSHeapUsedSize": 16356824,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 880,
+        "JSHeapUsedSize": 16358444,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 890,
+        "JSHeapUsedSize": 16356880,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 900,
+        "JSHeapUsedSize": 16360376,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 910,
+        "JSHeapUsedSize": 16365304,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 920,
+        "JSHeapUsedSize": 16365316,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 930,
+        "JSHeapUsedSize": 16365844,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 940,
+        "JSHeapUsedSize": 16365832,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 950,
+        "JSHeapUsedSize": 16362336,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 960,
+        "JSHeapUsedSize": 16365844,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 970,
+        "JSHeapUsedSize": 16365300,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 980,
+        "JSHeapUsedSize": 16365656,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 990,
+        "JSHeapUsedSize": 16375324,
+        "nodes": 942,
+        "jsEventListeners": 337
+      },
+      {
+        "opens": 1000,
+        "JSHeapUsedSize": 16374012,
+        "nodes": 942,
+        "jsEventListeners": 337,
+        "types": {
+          "synthetic": {
+            "count": 31,
+            "bytes": 0
+          },
+          "native": {
+            "count": 111366,
+            "bytes": 11997710
+          },
+          "string": {
+            "count": 56357,
+            "bytes": 563856
+          },
+          "object shape": {
+            "count": 19076,
+            "bytes": 1069552
+          },
+          "code": {
+            "count": 78583,
+            "bytes": 6289172
+          },
+          "array": {
+            "count": 15963,
+            "bytes": 2930124
+          },
+          "number": {
+            "count": 30883,
+            "bytes": 2016
+          },
+          "symbol": {
+            "count": 223,
+            "bytes": 2736
+          },
+          "object": {
+            "count": 71422,
+            "bytes": 2480396
+          },
+          "closure": {
+            "count": 42554,
+            "bytes": 1241720
+          },
+          "concatenated string": {
+            "count": 15748,
+            "bytes": 314960
+          },
+          "regexp": {
+            "count": 328,
+            "bytes": 7872
+          },
+          "sliced string": {
+            "count": 27,
+            "bytes": 540
+          }
+        }
+      }
+    ],
+    "dialogUnmount": {
+      "JSHeapUsedSize": 8657128,
+      "nodes": 79,
+      "jsEventListeners": 154,
+      "nodesTracked": 6,
+      "nodesRetained": 0,
+      "storesTracked": 18,
+      "storesRetained": 0
+    },
+    "plainUnmount": {
+      "JSHeapUsedSize": 7376492,
+      "nodes": 79,
+      "jsEventListeners": 154,
+      "retained": false
+    },
+    "quickEditUnmount": {
+      "JSHeapUsedSize": 7679048,
+      "nodes": 79,
+      "jsEventListeners": 154,
+      "retained": false
+    }
+  },
+  "order": [
+    [
+      "current"
+    ]
+  ]
+}

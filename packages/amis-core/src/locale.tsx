@@ -1,5 +1,6 @@
 // 多语言支持
 import React from 'react';
+import type {WrappedComponent} from './theme';
 import hoistNonReactStatic from 'hoist-non-react-statics';
 import moment from 'moment';
 import {resolveVariable} from './utils/tpl-builtin';
@@ -112,10 +113,8 @@ export interface LocaleProps {
 
 export const LocaleContext = React.createContext('');
 
-export function localeable<
-  T extends React.ComponentType<React.ComponentProps<T> & LocaleProps>
->(ComposedComponent: T, methods?: Array<string>) {
-  type OuterProps = JSX.LibraryManagedAttributes<
+type LocalizedProps<T extends React.JSXElementConstructor<any>> =
+  React.JSX.LibraryManagedAttributes<
     T,
     Omit<React.ComponentProps<T>, keyof LocaleProps>
   > & {
@@ -123,13 +122,21 @@ export function localeable<
     translate?: (str: string, ...args: any[]) => string;
   };
 
+export type LocalizedComponent<T extends React.JSXElementConstructor<any>> =
+  WrappedComponent<T, LocalizedProps<T>>;
+
+export function localeable<
+  T extends React.ComponentType<React.ComponentProps<T> & LocaleProps>
+>(ComposedComponent: T, methods?: Array<string>): LocalizedComponent<T> {
+  type OuterProps = LocalizedProps<T>;
+
   const result = hoistNonReactStatic(
     class extends React.Component<OuterProps> {
       static displayName: string = `I18N(${
         ComposedComponent.displayName || ComposedComponent.name
       })`;
       static contextType = LocaleContext;
-      static ComposedComponent = ComposedComponent as React.ComponentType<T>;
+      static ComposedComponent: T = ComposedComponent;
 
       constructor(props: OuterProps) {
         super(props);
@@ -173,7 +180,7 @@ export function localeable<
 
         const body = (
           <ComposedComponent
-            {...(this.props as JSX.LibraryManagedAttributes<
+            {...(this.props as React.JSX.LibraryManagedAttributes<
               T,
               React.ComponentProps<T>
             > as any)}
@@ -202,7 +209,5 @@ export function localeable<
     });
   }
 
-  return result as typeof result & {
-    ComposedComponent: T;
-  };
+  return result;
 }

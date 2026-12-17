@@ -45,10 +45,10 @@ export interface BaseSelectionProps extends ThemeProps, LocaleProps {
   itemHeight?: number; // 每个选项的高度，主要用于虚拟渲染
   virtualThreshold?: number; // 数据量多大的时候开启虚拟渲染
   virtualListHeight?: number; // 虚拟渲染时，列表高度
-  itemRender: (option: Option, states: ItemRenderStates) => JSX.Element;
+  itemRender: (option: Option, states: ItemRenderStates) => React.JSX.Element;
   disabled?: boolean;
   onClick?: (e: React.MouseEvent) => void;
-  placeholderRender?: (props: any) => JSX.Element | null;
+  placeholderRender?: (props: any) => React.JSX.Element | null;
   checkAll?: boolean;
   checkAllLabel?: string;
   testIdBuilder?: TestIdBuilder;

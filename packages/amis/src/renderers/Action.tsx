@@ -425,7 +425,7 @@ export class Action extends React.Component<ActionProps, ActionState> {
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
           >
-            {render('body', body) as JSX.Element}
+            {render('body', body) as React.JSX.Element}
           </div>
         </TooltipWrapper>
       );
@@ -614,9 +614,8 @@ export class ActionRenderer extends React.Component<ActionRendererProps> {
     actionDisabled: false
   };
 
-  constructor(props: ActionRendererProps, scoped: IScopedContext) {
-    super(props);
-
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

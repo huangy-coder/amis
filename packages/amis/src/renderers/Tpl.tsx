@@ -74,7 +74,7 @@ export class Tpl extends React.Component<TplProps, TplState> {
   };
 
   dom: any;
-  mounted: boolean;
+  mounted = false;
   sn: number = 0;
 
   constructor(props: TplProps) {
@@ -82,7 +82,6 @@ export class Tpl extends React.Component<TplProps, TplState> {
     this.state = {
       content: this.getContent()
     };
-    this.mounted = true;
   }
 
   componentDidUpdate(prevProps: Readonly<TplProps>): void {
@@ -96,6 +95,7 @@ export class Tpl extends React.Component<TplProps, TplState> {
   }
 
   componentDidMount() {
+    this.mounted = true;
     this.updateContent();
   }
 

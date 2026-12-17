@@ -20,7 +20,6 @@ import {
 import {Icon} from 'amis-ui';
 import {TooltipWrapper, Button} from 'amis-ui';
 import DropZone from 'react-dropzone';
-import {FileRejection} from 'react-dropzone';
 import {dataMapping} from 'amis-core';
 import {
   FormBaseControlSchema,
@@ -263,6 +262,12 @@ export interface FileProps
     uploaded: string;
     ready: string;
   };
+}
+
+// 上传控件只读取文件和错误码，避免对外声明依赖特定版本的拖放组件。
+export interface RejectedFile {
+  file: File;
+  errors: ReadonlyArray<{code: string}>;
 }
 
 export interface FileX extends File {
@@ -574,8 +579,8 @@ export default class FileControl extends React.Component<FileProps, FileState> {
   }
 
   handleDropRejected(
-    rejectedFiles: FileRejection[],
-    evt: React.DragEvent<any>
+    rejectedFiles: readonly RejectedFile[],
+    evt: Pick<Event, 'type'>
   ) {
     if (evt.type !== 'change' && evt.type !== 'drop') {
       return;

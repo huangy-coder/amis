@@ -20,7 +20,6 @@ import {isObjectShallowModified} from 'amis-core';
 import {autobind, guid} from 'amis-core';
 import {Icon} from './icons';
 import debounce from 'lodash/debounce';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import TooltipWrapper from './TooltipWrapper';
 import {resizeSensor} from 'amis-core';
 import PopOverContainer from './PopOverContainer';
@@ -70,10 +69,9 @@ export interface TabProps extends ThemeProps {
 }
 
 class TabComponent extends React.PureComponent<TabProps> {
-  contentDom: any;
   touch: any = {};
   touchStartTime: number;
-  contentRef = (ref: any) => (this.contentDom = ref);
+  contentRef = React.createRef<HTMLDivElement>();
 
   @autobind
   onTouchStart(event: React.TouchEvent) {
@@ -127,6 +125,7 @@ class TabComponent extends React.PureComponent<TabProps> {
 
     return (
       <Transition
+        nodeRef={this.contentRef}
         in={activeKey === eventKey}
         mountOnEnter={mountOnEnter}
         unmountOnExit={typeof reload === 'boolean' ? reload : unmountOnExit}
@@ -134,7 +133,7 @@ class TabComponent extends React.PureComponent<TabProps> {
       >
         {(status: string) => {
           if (status === ENTERING) {
-            this.contentDom.offsetWidth;
+            this.contentRef.current?.offsetWidth;
           }
           return (
             <div
@@ -168,12 +167,13 @@ export interface TabsProps extends ThemeProps, LocaleProps {
   additionBtns?: React.ReactNode;
   onSelect?: (key: string | number) => void;
   activeKey?: string | number;
+  defaultActiveKey?: string | number;
   contentClassName: string;
   linksClassName?: ClassName;
   titleClassName?: ClassName;
   className?: string;
   tabs?: Array<TabProps>;
-  tabRender?: (tab: TabProps, props?: TabsProps) => JSX.Element;
+  tabRender?: (tab: TabProps, props?: TabsProps) => React.JSX.Element;
   toolbar?: React.ReactNode;
   addable?: boolean; // 是否显示增加按钮
   onAdd?: () => void;
@@ -200,6 +200,7 @@ export interface IDragInfo {
 }
 
 export class Tabs extends React.Component<TabsProps, any> {
+  private rootElementRef = React.createRef<HTMLDivElement>();
   static defaultProps: Pick<
     TabsProps,
     | 'mode'
@@ -284,20 +285,26 @@ export class Tabs extends React.Component<TabsProps, any> {
   }
 
   componentDidMount() {
-    this.computedWidth();
-    if (this.navMain) {
-      this.navMain.current?.addEventListener('wheel', this.handleWheel, {
-        passive: false
-      });
+    const nav = this.navMain.current;
+    if (nav) {
+      nav.addEventListener('wheel', this.handleWheel, {passive: false});
+      this.toDispose.push(() =>
+        nav.removeEventListener('wheel', this.handleWheel)
+      );
       this.checkArrowStatus();
     }
 
-    this.resizeDom?.current &&
-      this.toDispose.push(
-        resizeSensor(this.resizeDom.current as HTMLElement, () =>
-          this.computedWidth()
-        )
-      );
+    const target = this.resizeDom.current;
+    const measure = () => this.computedWidth();
+    if (target && typeof ResizeObserver !== 'undefined') {
+      // 首次通知在布局后到达，避免挂载多个标签栏时反复强制同步布局。
+      const observer = new ResizeObserver(measure);
+      observer.observe(target);
+      this.toDispose.push(() => observer.disconnect());
+    } else {
+      measure();
+      if (target) this.toDispose.push(resizeSensor(target, measure));
+    }
   }
 
   componentDidUpdate(preProps: any) {
@@ -307,11 +314,11 @@ export class Tabs extends React.Component<TabsProps, any> {
         activeKey: this.props.activeKey,
         children: Array.isArray(this.props.children)
           ? this.props.children!.map(item => ({
-              eventKey: (item as JSX.Element)?.props?.eventKey,
+              eventKey: (item as React.JSX.Element)?.props?.eventKey,
               // 这里 title 可能是 React.ReactNode，只对比 string
               title:
-                typeof (item as JSX.Element)?.props?.title === 'string'
-                  ? (item as JSX.Element).props.title
+                typeof (item as React.JSX.Element)?.props?.title === 'string'
+                  ? (item as React.JSX.Element).props.title
                   : ''
             }))
           : []
@@ -337,7 +344,7 @@ export class Tabs extends React.Component<TabsProps, any> {
     const {classPrefix: ns, activeKey, mobileUI} = this.props;
     if (mobileUI && preProps.activeKey !== activeKey) {
       const {classPrefix: ns} = this.props;
-      const dom = findDOMNode(this) as HTMLElement;
+      const dom = this.rootElementRef.current!;
       const activeTab = dom.querySelector(
         `.${ns}Tabs-link.is-active`
       ) as HTMLElement;
@@ -487,45 +494,42 @@ export class Tabs extends React.Component<TabsProps, any> {
   @autobind
   initDragging() {
     const {classPrefix: ns, onDragChange} = this.props;
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}Tabs-links`) as HTMLElement,
-      {
-        group: this.id,
-        animation: 250,
-        handle: `.${ns}Tabs-link`,
-        ghostClass: `${ns}Tabs-link--dragging`,
-        onStart: () => {
-          this.draging = true;
-        },
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          // 再交换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          setTimeout(() => {
-            this.draging = false;
-          });
-
-          onDragChange && onDragChange(e);
+    const container = this.navMain.current;
+    if (!container) return;
+    this.sortable = new Sortable(container, {
+      group: this.id,
+      animation: 250,
+      handle: `.${ns}Tabs-link`,
+      ghostClass: `${ns}Tabs-link--dragging`,
+      onStart: () => {
+        this.draging = true;
+      },
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        // 再交换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        setTimeout(() => {
+          this.draging = false;
+        });
+
+        onDragChange && onDragChange(e);
       }
-    );
+    });
   }
 
   handleArrow(type: 'left' | 'right') {
@@ -807,7 +811,9 @@ export class Tabs extends React.Component<TabsProps, any> {
           key="togglor"
           placement="center-bottom-center-top center-top-center-bottom"
           popOverClassName={cx('Tabs-PopOver')}
-          popOverContainer={popOverContainer || (() => findDOMNode(this))}
+          popOverContainer={
+            popOverContainer || (() => this.rootElementRef.current)
+          }
           popOverRender={({onClose}) => (
             <ul
               className={cx('Tabs-PopOverList', 'DropDown-menu')}
@@ -817,7 +823,7 @@ export class Tabs extends React.Component<TabsProps, any> {
             </ul>
           )}
         >
-          {({onClick, ref, isOpened}) => (
+          {({onClick, isOpened}) => (
             <li
               className={cx(
                 'Tabs-link',
@@ -890,6 +896,7 @@ export class Tabs extends React.Component<TabsProps, any> {
 
     return (
       <div
+        ref={this.rootElementRef}
         className={cx(
           `Tabs`,
           {
@@ -906,7 +913,7 @@ export class Tabs extends React.Component<TabsProps, any> {
           <div
             className={cx(
               'Tabs-linksContainer-wrapper',
-              toolbar && 'Tabs-linksContainer-wrapper--toolbar'
+              !!toolbar && 'Tabs-linksContainer-wrapper--toolbar'
             )}
             ref={this.resizeDom}
           >

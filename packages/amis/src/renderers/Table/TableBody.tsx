@@ -5,6 +5,7 @@ import {SchemaNode, ActionObject} from 'amis-core';
 import TableRow from './TableRow';
 import {filter} from 'amis-core';
 import {observer} from 'mobx-react';
+import {untracked} from 'mobx';
 import {createObject} from 'amis-core';
 import {LocaleProps} from 'amis-core';
 import {ActionSchema} from '../Action';
@@ -20,7 +21,7 @@ export interface TableBodyProps extends LocaleProps {
   classnames: ClassNamesFn;
   columns: Array<IColumn>;
   rows: Array<IRow>;
-  render: (region: string, node: SchemaNode, props?: any) => JSX.Element;
+  render: (region: string, node: SchemaNode, props?: any) => React.JSX.Element;
   renderCell: (
     region: string,
     column: IColumn,
@@ -74,14 +75,18 @@ export class TableBody<
 
   @autobind
   testIdBuilder(rowPath: string) {
-    return this.props.testIdBuilder?.getChild(`row-${rowPath}`);
+    return untracked(() => this.props.testIdBuilder)?.getChild(
+      `row-${rowPath}`
+    );
   }
 
   renderRows(
     rows: Array<any>,
     columns = this.props.columns,
     rowProps: any = {},
-    indexPath?: string
+    indexPath?: string,
+    startIndex = 0,
+    props = this.props
   ): any {
     const {
       rowClassName,
@@ -103,9 +108,10 @@ export class TableBody<
       onRowMouseEnter,
       onRowMouseLeave,
       store
-    } = this.props;
+    } = props;
 
-    return rows.map((item: IRow, rowIndex: number) => {
+    return rows.map((item: IRow, index: number) => {
+      const rowIndex = index + startIndex;
       const itemProps = buildItemProps ? buildItemProps(item, rowIndex) : null;
       const rowPath = `${indexPath ? indexPath + '/' : ''}${rowIndex}`;
 
@@ -128,7 +134,7 @@ export class TableBody<
             {
               'is-last':
                 item.depth > 1 &&
-                rowIndex === rows.length - 1 &&
+                index === rows.length - 1 &&
                 !item.children.length
             }
           )}
@@ -148,7 +154,7 @@ export class TableBody<
       ];
 
       if (footable && footableColumns.length) {
-        if (item.depth === 1) {
+        if (item.depth === 1 && item.expanded) {
           doms.push(
             <TableRow
               {...itemProps}
@@ -193,7 +199,9 @@ export class TableBody<
               ...rowProps,
               parent: item
             },
-            rowPath
+            rowPath,
+            0,
+            props
           )
         );
       }
@@ -369,17 +377,49 @@ export class TableBody<
 
   render() {
     const {
-      classnames: cx,
       className,
-      render,
       store,
       rows,
       columns,
       rowsProps,
       prefixRow,
       affixRow,
-      translate: __
+      footable,
+      footableColumns
     } = this.props;
+
+    const rowRendererProps = this.props;
+    const virtual = rows.length > store.lazyRenderAfter;
+    // 普通表格的行和数据一一对应，先确定窗口，再构造行组件。
+    // 展开行、响应式详情和汇总行会改变行序，仍按原有规则展开后截取。
+    if (
+      virtual &&
+      !store.isNested &&
+      !(footable && footableColumns.length) &&
+      !prefixRow?.length &&
+      !affixRow?.length
+    ) {
+      return (
+        <VirtualTableBody
+          store={store}
+          rows={{
+            items: rows,
+            render: (from, to) =>
+              flatten(
+                this.renderRows(
+                  // MobX 数组的 slice 会先读取所有行。按索引只取可见范围。
+                  Array.from({length: to - from}, (_, i) => rows[from + i]),
+                  columns,
+                  rowsProps,
+                  undefined,
+                  from,
+                  rowRendererProps
+                )
+              )
+          }}
+        />
+      );
+    }
 
     const doms: React.ReactNode[] = flatten(
       []
@@ -388,8 +428,8 @@ export class TableBody<
         .concat(this.renderSummary('affix', affixRow) as any)
     ).filter(Boolean);
 
-    return rows.length > store.lazyRenderAfter ? (
-      <VirtualTableBody rows={doms} store={this.props.store} />
+    return virtual ? (
+      <VirtualTableBody rows={React.Children.toArray(doms)} store={store} />
     ) : (
       <tbody className={className}>{doms}</tbody>
     );

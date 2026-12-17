@@ -4,10 +4,11 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import {
   AMISFormSchema,
   AMISSchema,
+  autobind,
   RendererProps,
   difference,
   getPropValue,
@@ -21,7 +22,7 @@ import keycode from 'keycode';
 import {Overlay} from 'amis-core';
 import {PopOver, AMISSchemaCollection} from 'amis-core';
 import omit from 'lodash/omit';
-import {AMISFormBase} from 'packages/amis-core/lib';
+import {AMISFormBase} from 'amis-core';
 import {SchemaApi} from '../Schema';
 
 export interface AMISQuickEditObject {
@@ -82,8 +83,34 @@ export interface QuickEditState {
   isOpened: boolean;
 }
 
-let inited: boolean = false;
 let currentOpened: any;
+
+// 全局监听不能绑定到第一个单元格，否则卸载表格后仍会持有整张表的数据。
+const activeEditors = new Set<{
+  handleWindowKeyPress(event: Event): void;
+  handleWindowKeyDown(event: Event): void;
+}>();
+
+function onKeyPress(event: Event) {
+  activeEditors.values().next().value?.handleWindowKeyPress(event);
+}
+
+function onKeyDown(event: Event) {
+  activeEditors.values().next().value?.handleWindowKeyDown(event);
+}
+
+function isQuickEditEnabled(props: QuickEditProps) {
+  const {quickEdit, quickEditEnabled, onQuickChange, noHoc} = props;
+  // readOnly 下仍需把 value 的变化同步到数据域。
+  return !!(
+    quickEdit &&
+    onQuickChange &&
+    !props.static &&
+    !noHoc &&
+    (quickEditEnabled !== false ||
+      (typeof quickEdit === 'object' && quickEdit.isQuickEditFormMode))
+  );
+}
 
 export const getQuickEditApi = (
   saveImmediately?: SchemaQuickEditObject['saveImmediately'],
@@ -107,46 +134,50 @@ export const HocQuickEdit =
       QuickEditProps,
       QuickEditState
     > {
-      target: HTMLElement;
+      private host = new DomRef();
+
       overlay: HTMLElement;
       form?: any;
       formItem?: any;
       static ComposedComponent = Component;
-      constructor(props: QuickEditProps) {
-        super(props);
-
-        this.openQuickEdit = this.openQuickEdit.bind(this);
-        this.closeQuickEdit = this.closeQuickEdit.bind(this);
-        this.handleAction = this.handleAction.bind(this);
-        this.handleSubmit = this.handleSubmit.bind(this);
-        this.handleKeyUp = this.handleKeyUp.bind(this);
-        this.overlayRef = this.overlayRef.bind(this);
-        this.handleWindowKeyPress = this.handleWindowKeyPress.bind(this);
-        this.handleWindowKeyDown = this.handleWindowKeyDown.bind(this);
-        this.formRef = this.formRef.bind(this);
-        this.formItemRef = this.formItemRef.bind(this);
-        this.handleInit = this.handleInit.bind(this);
-        this.handleChange = this.handleChange.bind(this);
-        this.handleFormItemChange = this.handleFormItemChange.bind(this);
-        this.handleBulkChange = this.handleBulkChange.bind(this);
-
-        this.state = {
-          isOpened: false
-        };
-      }
+      state = {isOpened: false};
 
       componentDidMount() {
-        this.target = findDOMNode(this) as HTMLElement;
-
-        if (inited) {
-          return;
+        if (isQuickEditEnabled(this.props)) {
+          this.listen();
         }
-
-        inited = true;
-        document.body.addEventListener('keypress', this.handleWindowKeyPress);
-        document.body.addEventListener('keydown', this.handleWindowKeyDown);
       }
 
+      componentDidUpdate(prevProps: QuickEditProps) {
+        const enabled = isQuickEditEnabled(this.props);
+        if (enabled !== isQuickEditEnabled(prevProps)) {
+          enabled ? this.listen() : this.unlisten();
+        }
+      }
+
+      componentWillUnmount() {
+        this.unlisten();
+      }
+
+      listen() {
+        if (!activeEditors.size) {
+          document.body.addEventListener('keypress', onKeyPress);
+          document.body.addEventListener('keydown', onKeyDown);
+        }
+        activeEditors.add(this);
+      }
+
+      unlisten() {
+        if (currentOpened === this) {
+          currentOpened = null;
+        }
+        if (activeEditors.delete(this) && !activeEditors.size) {
+          document.body.removeEventListener('keypress', onKeyPress);
+          document.body.removeEventListener('keydown', onKeyDown);
+        }
+      }
+
+      @autobind
       formRef(ref: any) {
         const {quickEditFormRef, rowIndex, colIndex} = this.props;
 
@@ -157,6 +188,7 @@ export const HocQuickEdit =
         this.form = ref;
         quickEditFormRef?.(ref, colIndex, rowIndex);
       }
+      @autobind
       formItemRef(ref: any) {
         const {quickEditFormItemRef, rowIndex, colIndex} = this.props;
 
@@ -307,10 +339,12 @@ export const HocQuickEdit =
       //     this.closeQuickEdit();
       // }
 
+      @autobind
       overlayRef(ref: any) {
         this.overlay = ref;
       }
 
+      @autobind
       handleAction(e: any, action: ActionObject, ctx: object) {
         const {onAction} = this.props;
 
@@ -322,6 +356,7 @@ export const HocQuickEdit =
         onAction && onAction(e, action, ctx);
       }
 
+      @autobind
       handleSubmit(values: object) {
         const {onQuickChange, quickEdit} = this.props;
 
@@ -336,6 +371,7 @@ export const HocQuickEdit =
         return false;
       }
 
+      @autobind
       handleInit(values: object) {
         const {onQuickChange, data} = this.props;
 
@@ -343,6 +379,7 @@ export const HocQuickEdit =
         Object.keys(diff).length && onQuickChange(diff, false, true);
       }
 
+      @autobind
       handleChange(values: object, diff?: any) {
         const {onQuickChange, quickEdit} = this.props;
 
@@ -355,6 +392,7 @@ export const HocQuickEdit =
           );
       }
 
+      @autobind
       handleFormItemChange(value: any) {
         const {onQuickChange, quickEdit, name} = this.props;
 
@@ -370,6 +408,7 @@ export const HocQuickEdit =
 
       // autoFill 是通过 onBulkChange 触发的
       // quickEdit 需要拦截这个，否则修改的数据就是错的
+      @autobind
       handleBulkChange(values: any) {
         const {onQuickChange, quickEdit} = this.props;
         onQuickChange(
@@ -380,6 +419,7 @@ export const HocQuickEdit =
         );
       }
 
+      @autobind
       openQuickEdit() {
         currentOpened = this;
         this.setState({
@@ -387,6 +427,7 @@ export const HocQuickEdit =
         });
       }
 
+      @autobind
       closeQuickEdit() {
         if (!this.state.isOpened) {
           return;
@@ -398,7 +439,7 @@ export const HocQuickEdit =
             isOpened: false
           },
           () => {
-            let el = findDOMNode(this) as HTMLElement;
+            let el = this.host.current!;
             let table = el.closest('table') as HTMLElement;
             ((table &&
               table.querySelectorAll(`td.${ns}Field--quickEditable:focus`)
@@ -502,6 +543,7 @@ export const HocQuickEdit =
         return schema || 'error';
       }
 
+      @autobind
       handleKeyUp(e: Event) {
         const code = keycode(e);
         if (
@@ -551,12 +593,12 @@ export const HocQuickEdit =
           </div>
         );
 
-        popOverContainer = popOverContainer || (() => findDOMNode(this));
+        popOverContainer = popOverContainer || (() => this.host.current);
 
         return (
           <Overlay
             container={popOverContainer}
-            target={() => this.target}
+            target={() => this.host.current!}
             onHide={this.closeQuickEdit}
             placement="left-top right-top left-bottom right-bottom left-top-right-top left-bottom-right-bottom left-top"
             show
@@ -634,16 +676,12 @@ export const HocQuickEdit =
 
       render() {
         const {
-          onQuickChange,
           quickEdit,
-          quickEditEnabled,
           className,
           classnames: cx,
           render,
-          noHoc,
           canAccessSuperData,
-          disabled,
-          static: isStatic
+          disabled
         } = this.props;
 
         // 静态渲染等情况也把 InputTable 相关的回调函数剔除，防止嵌套渲染表格时出问题
@@ -653,16 +691,7 @@ export const HocQuickEdit =
           quickEditFormItemRef,
           ...restProps
         } = this.props;
-        if (
-          isStatic ||
-          !quickEdit ||
-          !onQuickChange ||
-          (!(typeof quickEdit === 'object' && quickEdit?.isQuickEditFormMode) &&
-            quickEditEnabled === false) ||
-          noHoc
-          // 此处的readOnly会导致组件值无法传递出去，如 value: "${a + b}" 这样的 value 变化需要同步到数据域
-          // || readOnly
-        ) {
+        if (!isQuickEditEnabled(this.props)) {
           return <Component {...restProps} formItemRef={this.formItemRef} />;
         }
 
@@ -670,7 +699,7 @@ export const HocQuickEdit =
           (quickEdit as QuickEditConfig).mode === 'inline' ||
           (quickEdit as QuickEditConfig).isFormMode
         ) {
-          return (
+          return this.host.wrap(
             <Component
               {...restProps}
               className={cx(`Field--quickEditable`, className)}
@@ -685,7 +714,7 @@ export const HocQuickEdit =
             </Component>
           );
         } else {
-          return (
+          return this.host.wrap(
             <Component
               {...restProps}
               className={cx(`Field--quickEditable`, className, {

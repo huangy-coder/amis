@@ -96,10 +96,13 @@ export default class SearchPanel extends React.Component<
     }
   }
 
-  UNSAFE_componentWillReceiveProps(nextProps: any) {
-    const {externalKeyword, allResult} = nextProps;
+  componentDidUpdate(prevProps: SearchProps) {
+    const {externalKeyword = '', allResult} = this.props;
     // 当externalKeyword在外部发现变动，则将其值同步给curKeyword，并执行一次搜索
-    if (externalKeyword !== this.state.curKeyword) {
+    if (
+      this.props.externalKeyword !== prevProps.externalKeyword &&
+      externalKeyword !== this.state.curKeyword
+    ) {
       this.setState(
         {
           curKeyword: externalKeyword
@@ -110,7 +113,7 @@ export default class SearchPanel extends React.Component<
       );
     }
     // 外部搜索数据变更时
-    if (allResult !== this.props.allResult) {
+    if (allResult !== prevProps.allResult) {
       let curResultTags: string[] = [];
       let curResultByTag: {
         [propName: string]: any[];

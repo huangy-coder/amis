@@ -166,7 +166,7 @@ export interface AMISAppSchema extends AMISSchemaBase, SpinnerExtraProps {
 export interface AppProps
   extends RendererProps,
     Omit<AMISAppSchema, 'type' | 'className'> {
-  children?: JSX.Element | ((props?: any) => JSX.Element);
+  children?: React.JSX.Element | ((props?: any) => React.JSX.Element);
   store: IAppStore;
 }
 
@@ -558,11 +558,10 @@ export class App extends React.Component<AppProps, object> {
 })
 export default class AppRenderer extends App {
   static contextType = ScopedContext;
-  constructor(props: AppProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

@@ -903,7 +903,7 @@ export class WizardPlugin extends BasePlugin {
       const id = step.$$id;
       const plugin: WizardPlugin = info.plugin as any;
 
-      return mapReactElement(dom, (child: JSX.Element) => {
+      return mapReactElement(dom, (child: React.JSX.Element) => {
         if (/Wizard-step\b/.test(child.props.className)) {
           return (
             <VRenderer

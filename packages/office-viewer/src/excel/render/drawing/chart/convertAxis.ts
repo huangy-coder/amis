@@ -2,6 +2,7 @@
  * 构建坐标轴
  */
 
+import type {XAXisComponentOption, YAXisComponentOption} from 'echarts';
 import {CT_CatAx, CT_ValAx} from '../../../../openxml/ChartTypes';
 
 /**
@@ -17,9 +18,9 @@ export function convertAxis(
   let yAxis = {};
 
   if (catAx) {
-    let axis = {
+    const axis: XAXisComponentOption | YAXisComponentOption = {
       type: 'category'
-    } as echarts.EChartOption.XAxis | echarts.EChartOption.YAxis;
+    };
 
     if (catAx.axPos?.val === 'b') {
       xAxis = axis;
@@ -41,12 +42,8 @@ export function convertAxis(
   }
 
   if (valAx) {
-    let axis = {
+    const axis: XAXisComponentOption | YAXisComponentOption = {
       type: 'value'
-    } as {
-      type: 'value';
-      // 因为可能是两种坐标，没法指定
-      position?: any;
     };
 
     if (valAx.axPos?.val === 'b') {

@@ -4,7 +4,6 @@ import {EditorManager} from '../../manager';
 import {EditorStoreType} from '../../store/editor';
 import {Drawer} from 'amis';
 import {autobind} from '../../util';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {EditorNodeType} from '../../store/node';
 
 export interface PanelsProps {
@@ -17,9 +16,14 @@ export interface PanelsProps {
 
 @observer
 export class DrawerRendererPanel extends React.Component<PanelsProps> {
+  private drawerDom: HTMLDivElement | null = null;
+  private setDrawerDom = (node: HTMLDivElement | null) => {
+    this.drawerDom = node;
+  };
+
   @autobind
   getPopOverContainer() {
-    return findDOMNode(this) as HTMLElement;
+    return this.drawerDom!;
   }
 
   render() {
@@ -29,6 +33,7 @@ export class DrawerRendererPanel extends React.Component<PanelsProps> {
 
     return (
       <Drawer
+        onRootRef={this.setDrawerDom}
         position="left"
         size="md"
         theme={theme}

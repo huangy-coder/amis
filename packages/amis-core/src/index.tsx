@@ -39,7 +39,9 @@ export * from './utils/index';
 export * from './utils/animations';
 export * from './schema';
 export * from './types';
+export type {WrappedComponent} from './theme';
 export * from './store';
+export {retainStore, releaseStore} from './store/lifecycle';
 export * from './globalVar';
 import * as utils from './utils/helper';
 import './globalVarClientHandler';
@@ -135,6 +137,7 @@ import type {
 } from './renderers/Form';
 import {
   enableDebug,
+  mountDebug,
   disableDebug,
   promisify,
   replaceText,
@@ -299,7 +302,7 @@ export function render(
   {key, ...props}: RootRenderProps = {},
   options: RenderOptions = {},
   pathPrefix: string = ''
-): JSX.Element {
+): React.JSX.Element {
   return (
     <AMISSchema
       {...props}
@@ -382,8 +385,7 @@ function AMISSchema({
   env.theme = getTheme(theme);
 
   React.useEffect(() => {
-    env.enableAMISDebug ? enableDebug() : disableDebug();
-    return () => env.enableAMISDebug || disableDebug();
+    return env.enableAMISDebug ? mountDebug() : undefined;
   }, [env.enableAMISDebug]);
 
   if (props.locale !== undefined) {

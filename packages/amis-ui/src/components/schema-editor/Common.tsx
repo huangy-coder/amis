@@ -50,16 +50,16 @@ export interface SchemaEditorItemCommonProps extends LocaleProps, ThemeProps {
   renderExtraProps?: (
     value: JSONSchema,
     onChange: (value: JSONSchema) => void
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
   // 开启详情配置是，是否额外还要渲染其他东西
   renderModalProps?: (
     value: JSONSchema,
     onChange: (value: JSONSchema) => void
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
-  prefix?: JSX.Element;
-  affix?: JSX.Element;
+  prefix?: React.JSX.Element;
+  affix?: React.JSX.Element;
   enableAdvancedSetting?: boolean;
   /** 各属性输入控件的placeholder */
   placeholder?: SchemaEditorItemPlaceholder;
@@ -77,13 +77,13 @@ export interface SchemaEditorItemCommonProps extends LocaleProps, ThemeProps {
     methods: UseFormReturn & {
       onSubmit: (value: any) => void;
     }
-  ) => JSX.Element | null;
+  ) => React.JSX.Element | null;
 
   formAffixRender?: (
     methods: UseFormReturn & {
       onSubmit: (value: any) => void;
     }
-  ) => JSX.Element | null;
+  ) => React.JSX.Element | null;
 }
 
 export class SchemaEditorItemCommon<

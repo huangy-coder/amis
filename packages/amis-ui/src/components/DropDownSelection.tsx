@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {BaseSelection, BaseSelectionProps} from './Selection';
 import {SpinnerExtraProps} from './Spinner';
 import PopOverContainer from './PopOverContainer';
@@ -86,6 +85,8 @@ class DropDownSelection extends BaseSelection<
     onClose();
   }
 
+  private wrapperRef = React.createRef<HTMLDivElement>();
+
   render() {
     const {
       options,
@@ -109,7 +110,7 @@ class DropDownSelection extends BaseSelection<
       <PopOverContainer
         mobileUI={mobileUI}
         overlayWidthField="width"
-        popOverContainer={popOverContainer || (() => findDOMNode(this))}
+        popOverContainer={popOverContainer || (() => this.wrapperRef.current)}
         popOverRender={({onClose}) => (
           <div>
             {searchable ? (
@@ -150,13 +151,13 @@ class DropDownSelection extends BaseSelection<
         )}
       >
         {({onClick, ref, isOpened}) => (
-          <div className={cx('DropDownSelection')}>
+          <div ref={this.wrapperRef} className={cx('DropDownSelection')}>
             <ResultBox
               className={cx(
                 'DropDownSelection-input',
                 isOpened ? 'is-active' : ''
               )}
-              ref={ref}
+              elementRef={ref}
               allowInput={false}
               result={
                 value

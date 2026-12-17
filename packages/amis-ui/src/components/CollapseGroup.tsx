@@ -51,11 +51,9 @@ class CollapseGroup extends React.Component<
     this.updateActiveKey(props.defaultActiveKey, true);
   }
 
-  UNSAFE_componentWillReceiveProps(nextProps: CollapseGroupProps) {
-    const props = this.props;
-
-    if (!isEqual(props.defaultActiveKey, nextProps.defaultActiveKey)) {
-      this.updateActiveKey(nextProps.defaultActiveKey);
+  componentDidUpdate(prevProps: CollapseGroupProps) {
+    if (!isEqual(prevProps.defaultActiveKey, this.props.defaultActiveKey)) {
+      this.updateActiveKey(this.props.defaultActiveKey);
     }
   }
 
@@ -118,24 +116,26 @@ class CollapseGroup extends React.Component<
       return children;
     }
 
-    return children.map((child: React.ReactElement, index: number) => {
-      let props = child.props;
+    return children.map(
+      (child: React.ReactElement<{propKey?: string}>, index: number) => {
+        let props = child.props;
 
-      const collapseId = props.propKey || String(index);
-      // 判断是否折叠
-      const collapsed = this.state.activeKeys.indexOf(collapseId) === -1;
+        const collapseId = props.propKey || String(index);
+        // 判断是否折叠
+        const collapsed = this.state.activeKeys.indexOf(collapseId) === -1;
 
-      return React.cloneElement(child as any, {
-        ...props,
-        key: collapseId,
-        collapseId,
-        collapsed,
-        expandIcon: this.props.expandIcon,
-        propsUpdate: true,
-        onCollapse: (collapsed: boolean) =>
-          this.collapseChange(collapseId, collapsed)
-      });
-    });
+        return React.cloneElement(child as any, {
+          ...props,
+          key: collapseId,
+          collapseId,
+          collapsed,
+          expandIcon: this.props.expandIcon,
+          propsUpdate: true,
+          onCollapse: (collapsed: boolean) =>
+            this.collapseChange(collapseId, collapsed)
+        });
+      }
+    );
   };
 
   render() {

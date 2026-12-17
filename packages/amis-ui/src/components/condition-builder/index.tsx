@@ -27,7 +27,7 @@ import type {AMISConditionGroupValue, TestIdBuilder} from 'amis-core';
 export interface ConditionBuilderProps extends ThemeProps, LocaleProps {
   builderMode?: 'simple' | 'full'; // 简单模式｜完整模式
   embed?: boolean;
-  pickerIcon?: JSX.Element;
+  pickerIcon?: React.JSX.Element;
   placeholder?: string;
   title?: string;
   fields: ConditionBuilderFields;

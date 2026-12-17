@@ -31,7 +31,7 @@ export default {
           type: 'formula',
           name: 'sum',
           value: 0,
-          formula: 'a + b'
+          formula: '(this.a || 0) + (this.b || 0)'
         }
       ]
     },
@@ -78,7 +78,7 @@ export default {
           name: 'sum',
           id: 'theFormula',
           value: 0,
-          formula: 'a + b',
+          formula: '(this.a || 0) + (this.b || 0)',
           initSet: false,
           autoSet: false
         }

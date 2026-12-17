@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import Sortable from 'sortablejs';
 import omit from 'lodash/omit';
 import {
@@ -349,7 +348,6 @@ export default class List extends React.Component<ListProps, ListState> {
     affixHeader: true
   };
 
-  dragTip?: HTMLElement;
   sortable?: Sortable;
   parentNode?: any;
   body?: any;
@@ -377,7 +375,7 @@ export default class List extends React.Component<ListProps, ListState> {
     this.handleSave = this.handleSave.bind(this);
     this.handleSaveOrder = this.handleSaveOrder.bind(this);
     this.reset = this.reset.bind(this);
-    this.dragTipRef = this.dragTipRef.bind(this);
+    this.itemsRef = this.itemsRef.bind(this);
     this.getPopOverContainer = this.getPopOverContainer.bind(this);
     this.bodyRef = this.bodyRef.bind(this);
     this.renderToolbar = this.renderToolbar.bind(this);
@@ -531,7 +529,7 @@ export default class List extends React.Component<ListProps, ListState> {
   }
 
   getPopOverContainer() {
-    return findDOMNode(this);
+    return this.body;
   }
 
   handleAction(
@@ -715,49 +713,43 @@ export default class List extends React.Component<ListProps, ListState> {
     return store.selectedItems.map(item => item.data);
   }
 
-  dragTipRef(ref: any) {
-    if (!this.dragTip && ref) {
-      this.initDragging();
-    } else if (this.dragTip && !ref) {
+  itemsRef(ref: HTMLDivElement | null) {
+    if (ref) {
+      this.initDragging(ref);
+    } else {
       this.destroyDragging();
     }
-
-    this.dragTip = ref;
   }
 
-  initDragging() {
+  initDragging(container: HTMLElement) {
     const store = this.props.store;
-    const dom = findDOMNode(this) as HTMLElement;
     const ns = this.props.classPrefix;
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}List-items`) as HTMLElement,
-      {
-        group: 'table',
-        animation: 150,
-        handle: `.${ns}ListItem-dragBtn`,
-        ghostClass: 'is-dragging',
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          store.exchange(e.oldIndex, e.newIndex);
+    this.sortable = new Sortable(container, {
+      group: 'table',
+      animation: 150,
+      handle: `.${ns}ListItem-dragBtn`,
+      ghostClass: 'is-dragging',
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        store.exchange(e.oldIndex, e.newIndex);
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -914,9 +906,7 @@ export default class List extends React.Component<ListProps, ListState> {
           {actions}
           {child}
           {store.dragging ? (
-            <div className={cx('List-dragTip')} ref={this.dragTipRef}>
-              请拖动左边的按钮进行排序
-            </div>
+            <div className={cx('List-dragTip')}>请拖动左边的按钮进行排序</div>
           ) : null}
         </div>
       ) : null;
@@ -1200,7 +1190,10 @@ export default class List extends React.Component<ListProps, ListState> {
             )}
 
             {store.items.length ? (
-              <div className={cx('List-items')}>
+              <div
+                ref={store.dragging ? this.itemsRef : undefined}
+                className={cx('List-items')}
+              >
                 {store.items.map((item, index) =>
                   this.renderListItem(index, listItem, item, itemClassName)
                 )}
@@ -1315,10 +1308,10 @@ export class ListRenderer extends List {
   static contextType = ScopedContext;
   declare context: React.ContextType<typeof ScopedContext>;
 
-  constructor(props: ListProps, scoped: IScopedContext) {
-    super(props);
-
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount(): void {
@@ -1635,7 +1628,7 @@ export class ListItem extends React.Component<ListItemProps> {
                 </div>
             );
         } else */ if (typeof node === 'string' || typeof node === 'number') {
-      return render(region, node, {key}) as JSX.Element;
+      return render(region, node, {key}) as React.JSX.Element;
     }
 
     const childNode: Schema = node as Schema;
@@ -1644,7 +1637,7 @@ export class ListItem extends React.Component<ListItemProps> {
       return render(region, node, {
         key,
         itemRender: this.itemRender.bind(this)
-      }) as JSX.Element;
+      }) as React.JSX.Element;
     }
 
     return this.renderField(region, childNode, key, this.props);
@@ -1695,7 +1688,7 @@ export class ListItem extends React.Component<ListItemProps> {
               onAction: this.handleAction,
               onQuickChange: this.handleQuickChange
             }
-          ) as JSX.Element
+          ) as React.JSX.Element
         }
       </div>
     );
@@ -1766,9 +1759,9 @@ export class ListItem extends React.Component<ListItemProps> {
               ? `${indexBarOffset}px`
               : 'var(--affix-offset-top)'
         }}
-        ref={ref =>
-          itemRef && itemIndex !== undefined && itemRef(itemIndex, item, ref)
-        }
+        ref={ref => {
+          if (itemIndex !== undefined) itemRef?.(itemIndex, item, ref);
+        }}
       >
         {this.renderLeft()}
         {this.renderRight()}
@@ -1864,7 +1857,7 @@ export class ListItemFieldRenderer extends TableCell {
     }
 
     if (contentsOnly) {
-      return body as JSX.Element;
+      return body as React.JSX.Element;
     }
     Component = Component || 'div';
 

@@ -373,7 +373,6 @@ export class DatePicker extends React.Component<DateProps, DatePickerState> {
 
   constructor(props: DateProps) {
     super(props);
-    this.inputRef = React.createRef();
     this.handleChange = this.handleChange.bind(this);
     this.selectShortcut = this.selectShortcut.bind(this);
     this.checkIsValidDate = this.checkIsValidDate.bind(this);
@@ -437,7 +436,7 @@ export class DatePicker extends React.Component<DateProps, DatePickerState> {
 
   dom: HTMLDivElement;
 
-  inputRef: React.RefObject<HTMLInputElement>;
+  inputRef = React.createRef<HTMLInputElement>();
   // 缓存上一次的input值
   inputValueCache: string;
 

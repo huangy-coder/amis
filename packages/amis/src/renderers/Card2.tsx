@@ -104,7 +104,7 @@ export default class Card2<T> extends React.Component<Card2Props & T, object> {
     this.props.onCheck?.();
   }
 
-  renderCheckbox(): JSX.Element | null {
+  renderCheckbox(): React.JSX.Element | null {
     const {
       selectable,
       classnames: cx,
@@ -134,7 +134,7 @@ export default class Card2<T> extends React.Component<Card2Props & T, object> {
   /**
    * 渲染内容区
    */
-  renderBody(): JSX.Element | null {
+  renderBody(): React.JSX.Element | null {
     const {body, render, classnames: cx, bodyClassName, ...rest} = this.props;
 
     return (
@@ -142,7 +142,7 @@ export default class Card2<T> extends React.Component<Card2Props & T, object> {
         className={cx('Card2-body', bodyClassName)}
         onClick={this.handleClick}
       >
-        {body ? (render('body', body as any, rest) as JSX.Element) : null}
+        {body ? (render('body', body as any, rest) as React.JSX.Element) : null}
       </div>
     );
   }
@@ -159,7 +159,7 @@ export default class Card2<T> extends React.Component<Card2Props & T, object> {
     } = this.props;
 
     const Component =
-      (wrapperComponent as keyof JSX.IntrinsicElements) || 'div';
+      (wrapperComponent as keyof React.JSX.IntrinsicElements) || 'div';
 
     return (
       <Component

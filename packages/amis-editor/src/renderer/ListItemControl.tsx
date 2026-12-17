@@ -3,7 +3,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import get from 'lodash/get';
 import Sortable from 'sortablejs';
@@ -40,7 +39,6 @@ export default class ListItemControl extends React.Component<
 > {
   sortable?: Sortable;
   drag?: HTMLElement | null;
-  target: HTMLElement | null;
 
   internalProps = ['checked', 'editing'];
 
@@ -108,14 +106,9 @@ export default class ListItemControl extends React.Component<
   }
 
   @autobind
-  targetRef(ref: any) {
-    this.target = ref ? (findDOMNode(ref) as HTMLElement) : null;
-  }
-
-  @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -123,43 +116,38 @@ export default class ListItemControl extends React.Component<
     this.drag = ref;
   }
 
-  initDragging() {
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector('.ae-OptionControl-content') as HTMLElement,
-      {
-        group: 'OptionControlGroup',
-        animation: 150,
-        handle: '.ae-OptionControlItem-dragBar',
-        ghostClass: 'ae-OptionControlItem--dragging',
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const items = this.state.items.concat();
-
-          items[e.oldIndex] = items.splice(e.newIndex, 1, items[e.oldIndex])[0];
-
-          this.setState({items}, () => this.onChange());
+  initDragging(list: HTMLElement) {
+    this.sortable = new Sortable(list, {
+      group: 'OptionControlGroup',
+      animation: 150,
+      handle: '.ae-OptionControlItem-dragBar',
+      ghostClass: 'ae-OptionControlItem--dragging',
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const items = this.state.items.concat();
+
+        items[e.oldIndex] = items.splice(e.newIndex, 1, items[e.oldIndex])[0];
+
+        this.setState({items}, () => this.onChange());
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -347,7 +335,7 @@ export default class ListItemControl extends React.Component<
               buttons: operationBtn
             },
             {
-              popOverContainer: null // amis 渲染挂载节点会使用 this.target
+              popOverContainer: null
             }
           )}
         </div>
@@ -375,12 +363,7 @@ export default class ListItemControl extends React.Component<
             </div>
           )}
           <div className="ae-OptionControl-footer">
-            <Button
-              level="enhance"
-              onClick={this.handleAdd}
-              ref={this.targetRef}
-              className="w-full"
-            >
+            <Button level="enhance" onClick={this.handleAdd} className="w-full">
               {addTip || '添加选项'}
             </Button>
           </div>

@@ -14,7 +14,7 @@ import {
   RendererPluginEvent
 } from 'amis-editor-core';
 import {getEventControlConfig} from '../renderer/event-control';
-import {EditorNodeType} from 'packages/amis-editor-core/lib';
+import {EditorNodeType} from 'amis-editor-core';
 import {defaultFlexColumnSchema} from './Layout/FlexPluginBase';
 
 export class ContainerPlugin extends LayoutBasePlugin {

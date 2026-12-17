@@ -61,7 +61,7 @@ export interface TransferProps
     option: Option,
     colIndex: number,
     rowIndex: number
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   leftOptions?: Array<Option>;
   leftMode?: 'tree' | 'list' | 'group';
   leftDefaultValue?: any;
@@ -97,17 +97,20 @@ export interface TransferProps
       onSearchCancel: () => void;
       searchResult: Options | null;
     }
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 
   resultTitle?: string;
   // 结果提示语
   resultListModeFollowSelect?: boolean;
   resultSearchPlaceholder?: string;
-  optionItemRender?: (option: Option, states: ItemRenderStates) => JSX.Element;
+  optionItemRender?: (
+    option: Option,
+    states: ItemRenderStates
+  ) => React.JSX.Element;
   resultItemRender?: (
     option: Option,
     states: ResultItemRenderStates
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   resultSearchable?: boolean;
   onResultSearch?: (text: string, item: Option) => boolean;
   sortable?: boolean;

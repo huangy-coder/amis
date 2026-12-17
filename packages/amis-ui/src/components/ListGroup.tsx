@@ -10,8 +10,8 @@ export interface ListGroupProps
   style?: {
     [propName: string]: any;
   };
-  itemRender: (item: any, index: number) => JSX.Element;
-  placeholder?: JSX.Element;
+  itemRender: (item: any, index: number) => React.JSX.Element;
+  placeholder?: React.JSX.Element;
   getItemProps?: (props: {item: any; index: number}) => any;
 }
 

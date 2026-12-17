@@ -10,7 +10,7 @@
  4. 快捷键
  */
 
-import {render, fireEvent, screen} from '@testing-library/react';
+import {render, fireEvent, screen, waitFor} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender} from '../../../src';
 import {makeEnv, wait} from '../../helper';
@@ -165,63 +165,54 @@ test('Renderer:datetimeRange with shortcuts', async () => {
   expect(end.value).toEqual(moment().add(2, 'hour').format('YYYY-MM-DD HH:59'));
 });
 
-
 /**
  * CASE: 日期时间选择器首次选择日期或时间后，时间自动设置为当前时间
  * 预期：后续选择日期或者时间，不会改变点选值
  */
 test('InputDateTimeRange Picker selects date or time for the first time', async () => {
-  const {container} = render(
-    amisRender({
-      type: 'form',
-      body: [
+  // 固定一个非零小时，验证首次选日采用当前时间，随后仍可以手动设为零点。
+  const now = jest
+    .spyOn(moment, 'now')
+    .mockReturnValue(new Date(2025, 5, 18, 13, 24, 36).getTime());
+  try {
+    const {container} = render(
+      amisRender(
         {
-          "type": "input-datetime-range",
-          "label": "日期时间范围",
-          "name": "begin",
-          "extraName": "end",
-          "valueFormat": "YYYY-MM-DD HH:mm:ss",
-          "displayFormat": "YYYY-MM-DD HH:mm:ss"
-        }
-      ],
-      actions: []
-    }, {}, makeEnv({}))
-  );
+          type: 'form',
+          body: [
+            {
+              type: 'input-datetime-range',
+              label: '日期时间范围',
+              name: 'begin',
+              extraName: 'end',
+              valueFormat: 'YYYY-MM-DD HH:mm:ss',
+              displayFormat: 'YYYY-MM-DD HH:mm:ss'
+            }
+          ],
+          actions: []
+        },
+        {},
+        makeEnv({})
+      )
+    );
 
-  const start = screen.getByPlaceholderText('开始时间') as HTMLInputElement;
-  const end = screen.getByPlaceholderText('结束时间');
-  fireEvent.click(start);
-  await wait(200);
-
-  let todayEl = document.querySelector('.rdtDay.rdtToday')!;
-  let yesterdayEl = todayEl?.previousSibling!;
-  let tomorrowEl = todayEl?.nextSibling!;
-
-  const currentTime = new Date();
-  const currentSeconds = currentTime.getSeconds();
-
-  /** 跳过0秒，用于后续测试值和00:00:00的Diff */
-  if (currentSeconds === 0) {
-    await wait(1000);
+    const start = screen.getByPlaceholderText('开始时间') as HTMLInputElement;
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(container.querySelector('.rdtToday')).toBeInTheDocument()
+    );
+    fireEvent.click(
+      container.querySelector('.rdtToday')!.previousElementSibling!
+    );
+    await waitFor(() => expect(start.value).toMatch(/ 13:24:36$/));
+    const hours = container.querySelectorAll(
+      '.cxd-CalendarInput-sugsHours > .cxd-CalendarInput-sugsItem'
+    );
+    expect(hours).toHaveLength(24);
+    expect(hours[0]).toHaveTextContent('00');
+    fireEvent.click(hours[0]);
+    await waitFor(() => expect(start.value).toMatch(/ 00:24:36$/));
+  } finally {
+    now.mockRestore();
   }
-
-  if (yesterdayEl) {
-    fireEvent.click(yesterdayEl);
-  }
-  else {
-    fireEvent.click(tomorrowEl);
-  }
-  await wait(200);
-
-  let timeStr = start?.value?.split(/\s+/)?.[1];
-  expect(timeStr.split?.(':')?.[0] !== '00').toEqual(true);
-  // 再次选择0点，预期切换成功
-  const hourSelector = container.querySelectorAll('.cxd-CalendarInput-sugsHours > .cxd-CalendarInput-sugsItem');
-  const zeroHour = hourSelector?.[0]!;
-  expect(hourSelector.length).toEqual(24);
-  expect(zeroHour?.textContent).toEqual('00');
-  fireEvent.click(zeroHour);
-  await wait(200);
-  timeStr = start?.value?.split(/\s+/)?.[1];
-  expect(timeStr.split?.(':')?.[0] === '00').toEqual(true);
 }, 5000);

@@ -115,6 +115,7 @@ export class FormulaEditor extends React.Component<
   FormulaEditorProps,
   FormulaState
 > {
+  private transitionRef = React.createRef<HTMLDivElement>();
   state: FormulaState = {
     focused: false,
     isCodeMode: false,
@@ -537,6 +538,7 @@ export class FormulaEditor extends React.Component<
             />
 
             <Transition
+              nodeRef={this.transitionRef}
               mountOnEnter
               unmountOnExit
               key="run-panel"
@@ -546,6 +548,7 @@ export class FormulaEditor extends React.Component<
               {(status: string) => {
                 return (
                   <div
+                    ref={this.transitionRef}
                     className={cx(
                       `FormulaEditor-runPanel`,
                       collapseStyles[status]

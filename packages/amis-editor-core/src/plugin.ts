@@ -43,7 +43,7 @@ export interface RegionConfig {
   /**
    * 区域占位字符，用于提示
    */
-  placeholder?: string | JSX.Element;
+  placeholder?: string | React.JSX.Element;
 
   /**
    * 对于复杂的控件需要用到这个配置。
@@ -53,8 +53,8 @@ export interface RegionConfig {
    * 那就直接将 renderMethod 里面返回的 react dom 直接包一层 Region
    */
   matchRegion?: (
-    elem: JSX.Element | undefined | null,
-    component: JSX.Element
+    elem: React.JSX.Element | undefined | null,
+    component: React.JSX.Element
   ) => boolean;
 
   /**
@@ -86,12 +86,12 @@ export interface RegionConfig {
   renderMethodOverride?: (
     regions: Array<RegionConfig>,
     insertRegion: (
-      component: JSX.Element,
-      dom: JSX.Element,
+      component: React.JSX.Element,
+      dom: React.JSX.Element,
       regions: Array<RegionConfig>,
       info: RendererInfo,
       manager: EditorManager
-    ) => JSX.Element
+    ) => React.JSX.Element
   ) => Function;
 
   /**
@@ -308,7 +308,7 @@ export interface RendererInfo extends RendererScaffoldInfo {
   /**
    * 有些没有视图的组件，可以自己输出点内容，否则没办法点选编辑。
    */
-  renderRenderer?: (props: any, info: RendererInfo) => JSX.Element;
+  renderRenderer?: (props: any, info: RendererInfo) => React.JSX.Element;
 
   /**
    * 是否有多重身份？
@@ -512,7 +512,7 @@ export interface PanelItem {
   component?: React.ComponentType<PanelProps | any>;
   order: number;
   position?: 'left' | 'right';
-  render?: (props: PanelProps) => JSX.Element;
+  render?: (props: PanelProps) => React.JSX.Element;
   menus?: Array<any>;
 }
 
@@ -1085,7 +1085,11 @@ export interface RendererPluginAction {
   schema?: any; // 动作配置schema
   supportComponents?: string[] | string; // 如果schema中包含选择组件，可以指定该动作支持的组件类型，用于组件数树过滤
   innerArgs?: string[]; // 动作专属配置参数，主要是为了区分特性字段和附加参数
-  descDetail?: (info: any, context: any, props: any) => string | JSX.Element; // 动作详细描述
+  descDetail?: (
+    info: any,
+    context: any,
+    props: any
+  ) => string | React.JSX.Element; // 动作详细描述
   outputVarDataSchema?: any | any[]; // 动作出参的结构定义
   actions?: SubRendererPluginAction[]; // 分支动作（配置面板包含多种动作的情况）
   children?: RendererPluginAction[]; // 子类型，for动作树

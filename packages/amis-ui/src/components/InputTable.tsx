@@ -29,13 +29,13 @@ export interface tdRenderFunc {
     },
     colIndex: number,
     rowIndex: number
-  ): JSX.Element | null;
+  ): React.JSX.Element | null;
 }
 
 export interface InputTableColumnProps {
   title?: string;
   className?: string;
-  thRender?: () => JSX.Element;
+  thRender?: () => React.JSX.Element;
   tdRender: tdRenderFunc;
 }
 
@@ -146,11 +146,11 @@ export function InputTable({
   }
 
   finalRules.validate = React.useCallback(
-    async (items: Array<any>) => {
+    async (items: Array<any>, formValues: Record<string, unknown>) => {
       const map = subForms.current;
 
       if (typeof rules?.validate === 'function') {
-        const result = await rules.validate(items);
+        const result = await rules.validate(items, formValues);
         if (result) {
           return result;
         }

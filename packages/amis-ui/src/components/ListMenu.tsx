@@ -11,15 +11,15 @@ export interface ListMenuProps extends ThemeProps, LocaleProps {
   highlightIndex?: number | null;
   onSelect?: (e: any, option: Option) => void;
   placeholder: string;
-  itemRender: (option: Option) => JSX.Element;
+  itemRender: (option: Option) => React.JSX.Element;
   getItemProps: (props: {item: Option; index: number}) => any;
-  prefix?: JSX.Element;
+  prefix?: React.JSX.Element;
   children?: React.ReactNode | Array<React.ReactNode>;
   testIdBuilder?: TestIdBuilder;
 }
 
 interface RenderResult {
-  items: Array<JSX.Element>;
+  items: Array<React.JSX.Element>;
   index: number;
 }
 

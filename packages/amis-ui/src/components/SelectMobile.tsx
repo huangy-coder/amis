@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import Picker from './Picker';
 import PopUp from './PopUp';
 import {autobind, highlight} from 'amis-core';
@@ -31,7 +30,7 @@ interface Props extends SelectProps {
 
 export default class SelectMobile extends React.Component<Props, SelectState> {
   input: HTMLInputElement;
-  target: HTMLElement;
+  private popupRef = React.createRef<InstanceType<typeof PopUp>>();
 
   constructor(props: Props) {
     super(props);
@@ -86,10 +85,7 @@ export default class SelectMobile extends React.Component<Props, SelectState> {
 
   @autobind
   getTarget() {
-    if (!this.target) {
-      this.target = findDOMNode(this) as HTMLElement;
-    }
-    return this.target as HTMLElement;
+    return this.popupRef.current?.getWrappedInstance()?.element;
   }
 
   @autobind
@@ -190,15 +186,11 @@ export default class SelectMobile extends React.Component<Props, SelectState> {
 
   @autobind
   focus() {
-    this.input
-      ? this.input.focus()
-      : this.getTarget() && this.getTarget().focus();
+    this.input ? this.input.focus() : this.getTarget()?.focus();
   }
 
   blur() {
-    this.input
-      ? this.input.blur()
-      : this.getTarget() && this.getTarget().blur();
+    this.input ? this.input.blur() : this.getTarget()?.blur();
   }
 
   @autobind
@@ -329,11 +321,12 @@ export default class SelectMobile extends React.Component<Props, SelectState> {
       }
       return (
         <div
+          key={
+            typeof item.value === 'string'
+              ? `${item.label}-${item.value}`
+              : index
+          }
           {...getItemProps({
-            key:
-              typeof item.value === 'string'
-                ? `${item.label}-${item.value}`
-                : index,
             index,
             item,
             disabled: item.disabled
@@ -496,6 +489,7 @@ export default class SelectMobile extends React.Component<Props, SelectState> {
 
     return (
       <PopUp
+        ref={this.popupRef}
         className={cx(`Select-popup`)}
         container={popOverContainer}
         isShow={isOpen}

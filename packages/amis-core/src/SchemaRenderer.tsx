@@ -117,6 +117,11 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
   isStatic: any = undefined;
 
   subStore?: IIRendererStore | null;
+  private childProps?: {
+    source: SchemaRendererProps;
+    excluded?: string[];
+    inherited: Partial<SchemaRendererProps>;
+  };
 
   constructor(props: SchemaRendererProps) {
     super(props);
@@ -128,7 +133,10 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
     this.dispatchEvent = this.dispatchEvent.bind(this);
     this.storeRef = this.storeRef.bind(this);
     this.handleGlobalVarChange = this.handleGlobalVarChange.bind(this);
+  }
 
+  componentDidMount() {
+    const props = this.props;
     const schema = props.schema;
 
     // 监听statusStore更新
@@ -160,8 +168,6 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
   componentWillUnmount() {
     this.toDispose.forEach(fn => fn());
     this.toDispose = [];
-    this.unbindEvent?.();
-    this.unbindGlobalEvent?.();
   }
 
   // 限制：只有 schema 除外的 props 变化，或者 schema 里面的某个成员值发生变化才更新。
@@ -327,14 +333,11 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
       });
     }
 
-    if (ref) {
-      // 这里无法区分监听的是不是广播，所以又bind一下，主要是为了绑广播
-      this.unbindEvent?.();
-      this.unbindGlobalEvent?.();
-
-      this.unbindEvent = bindEvent(ref);
-      this.unbindGlobalEvent = bindGlobalEvent(ref);
-    }
+    // 解绑和绑定配对，React 18 的 StrictMode 重放生命周期时会保留 ref。
+    this.unbindEvent?.();
+    this.unbindGlobalEvent?.();
+    this.unbindEvent = ref ? bindEvent(ref) : undefined;
+    this.unbindGlobalEvent = ref ? bindGlobalEvent(ref) : undefined;
     this.cRef = ref;
   }
 
@@ -360,32 +363,43 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
       [propName: string]: any;
     } = {}
   ) {
-    let {schema: _, $path: __, env, render, ...rest} = this.props;
-    let {path: $path} = this.resolveRenderer(this.props);
-
-    const omitList = RENDERER_TRANSMISSION_OMIT_PROPS.concat();
-    if (this.renderer) {
-      const Component = this.renderer.component;
-      Component?.propsList &&
-        omitList.push.apply(omitList, Component.propsList as Array<string>);
+    const {schema, env, render, data, defaultStatic} = this.props;
+    const {path: $path} = this.resolveRenderer(this.props);
+    const excluded = this.renderer?.component?.propsList;
+    // 同一次表格或表单渲染会多次调用 renderChild。只复用父组件透传的
+    // 属性，子节点的覆盖值、临时数据域和静态表达式仍逐个计算。
+    if (
+      this.childProps?.source !== this.props ||
+      this.childProps.excluded !== excluded
+    ) {
+      this.childProps = {
+        source: this.props,
+        excluded,
+        inherited: omit(
+          this.props,
+          ['schema', '$path', 'env', 'render'],
+          RENDERER_TRANSMISSION_OMIT_PROPS,
+          excluded || []
+        )
+      };
     }
 
     return render!(`${$path}${region ? `/${region}` : ''}`, node || '', {
-      ...omit(rest, omitList),
+      ...this.childProps.inherited,
       defaultStatic:
         (this.renderer?.type &&
         ['drawer', 'dialog'].includes(this.renderer.type)
           ? false
           : undefined) ??
         this.isStatic ??
-        (_.staticOn
-          ? evalExpression(_.staticOn, rest.data)
-          : _.static ?? rest.defaultStatic),
+        (schema.staticOn
+          ? evalExpression(schema.staticOn, data)
+          : schema.static ?? defaultStatic),
       ...subProps,
       data:
-        this.tmpData && subProps.data === this.props.data
+        this.tmpData && subProps.data === data
           ? this.tmpData
-          : subProps.data || rest.data,
+          : subProps.data || data,
       env: env
     });
   }
@@ -395,7 +409,7 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
     this.forceUpdate();
   }
 
-  render(): JSX.Element | null {
+  render(): React.JSX.Element | null {
     let {
       $path: _,
       schema: __,
@@ -413,7 +427,7 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
     const theme = this.props.env.theme;
 
     if (Array.isArray(schema)) {
-      return render!($path, schema as any, rest) as JSX.Element;
+      return render!($path, schema as any, rest) as React.JSX.Element;
     }
 
     // 用于全局变量刷新
@@ -429,13 +443,14 @@ export class SchemaRenderer extends React.Component<SchemaRendererProps, any> {
     // 控制显隐
     const id = filter(schema.id, rest.data);
     const name = filter(schema.name, rest.data);
-    const visible = isAlive(statusStore)
+    const hasStatus = isAlive(statusStore);
+    const visible = hasStatus
       ? statusStore.visibleState[id] ?? statusStore.visibleState[name]
       : undefined;
-    const disable = isAlive(statusStore)
+    const disable = hasStatus
       ? statusStore.disableState[id] ?? statusStore.disableState[name]
       : undefined;
-    const isStatic = isAlive(statusStore)
+    const isStatic = hasStatus
       ? statusStore.staticState[id] ?? statusStore.staticState[name]
       : undefined;
     this.isStatic = isStatic;

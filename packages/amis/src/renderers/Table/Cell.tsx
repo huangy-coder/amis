@@ -12,6 +12,7 @@ import {
   filterClassNameObject
 } from 'amis-core';
 import {BadgeObject, Checkbox, Icon, Spinner} from 'amis-ui';
+import {observer} from 'mobx-react-lite';
 import React from 'react';
 
 export interface CellProps extends ThemeProps {
@@ -24,7 +25,7 @@ export interface CellProps extends ThemeProps {
     region: string,
     node: SchemaNode,
     props?: PlainObject
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   filterItemIndex?: (index: number | string, item: any) => string | number;
   store: ITableStore;
   multiple: boolean;
@@ -40,7 +41,7 @@ export interface CellProps extends ThemeProps {
   offset?: number;
 }
 
-export default function Cell({
+function Cell({
   region,
   column,
   item,
@@ -63,10 +64,6 @@ export default function Cell({
   testIdBuilder,
   offset
 }: CellProps) {
-  if (column.name && item.rowSpans[column.name] === 0) {
-    return null;
-  }
-
   const [style, stickyClassName]: any = React.useMemo(() => {
     const style = {...column.pristine.style};
     const [stickyStyle, stickyClassName] = store.getStickyStyles(
@@ -80,7 +77,7 @@ export default function Cell({
     (value: boolean, shiftKey?: boolean) => {
       onCheck?.(item, value, shiftKey);
     },
-    []
+    [item, onCheck]
   );
 
   let [prefix, affix, addtionalClassName] = React.useMemo(() => {
@@ -161,16 +158,27 @@ export default function Cell({
   // 根据条件缓存 data，避免孩子重复渲染
   const hasCustomTrackExpression =
     typeof column.pristine.trackExpression !== 'undefined';
-  const trackExpression = hasCustomTrackExpression
-    ? column.pristine.trackExpression
-    : React.useMemo(() => buildTrackExpression(column.pristine), []);
+  const trackExpression = React.useMemo(
+    () =>
+      hasCustomTrackExpression
+        ? column.pristine.trackExpression
+        : buildTrackExpression(column.pristine),
+    [column.pristine]
+  );
+  // 在 observer 中读取一次，让同一行的单元格复用 locals 和整表的 eventContext。
+  const locals = item.locals;
   const data = React.useMemo(
-    () => item.locals,
+    () => locals,
     [
-      hasCustomTrackExpression ? '' : JSON.stringify(item.locals),
-      evalTrackExpression(trackExpression, item.locals)
+      hasCustomTrackExpression ? '' : JSON.stringify(locals),
+      evalTrackExpression(trackExpression, locals)
     ]
   );
+
+  // 复用行时合并范围可能变化，始终以相同顺序执行上面的 Hooks。
+  if (column.name && item.rowSpans[column.name] === 0) {
+    return null;
+  }
 
   const finalCanAccessSuperData =
     column.pristine.canAccessSuperData ?? canAccessSuperData;
@@ -286,3 +294,5 @@ export default function Cell({
     subProps
   );
 }
+
+export default observer(Cell);

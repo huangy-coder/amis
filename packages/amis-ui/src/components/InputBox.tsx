@@ -10,6 +10,7 @@ export interface InputBoxProps
       React.InputHTMLAttributes<HTMLInputElement>,
       'style' | 'prefix' | 'onChange' | 'translate' | 'size'
     > {
+  elementRef?: React.Ref<HTMLDivElement>;
   value?: string;
   blurValue?: string;
   readOnly?: boolean;
@@ -19,11 +20,11 @@ export interface InputBoxProps
   disabled?: boolean;
   hasError?: boolean;
   placeholder?: string;
-  prefix?: JSX.Element;
+  prefix?: React.JSX.Element;
   children?: React.ReactNode | Array<React.ReactNode>;
   borderMode?: 'full' | 'half' | 'none';
   testIdBuilder?: TestIdBuilder;
-  inputRender?: (props: any, ref?: any) => JSX.Element;
+  inputRender?: (props: any, ref?: any) => React.JSX.Element;
   dataName?: string;
 }
 
@@ -95,12 +96,14 @@ export class InputBox extends React.Component<InputBoxProps, InputBoxState> {
       testIdBuilder,
       inputRender,
       dataName,
+      elementRef,
       ...rest
     } = this.props;
     const isFocused = this.state.isFocused;
 
     return (
       <div
+        ref={elementRef}
         className={cx('InputBox', className, {
           'is-mobile': mobileUI,
           'is-focused': isFocused,

@@ -30,7 +30,6 @@ import {
   difference,
   autobind,
   isArrayChildrenModified,
-  eachTree,
   isObject,
   createObject,
   isPureVariable,
@@ -630,11 +629,8 @@ export default class Table<
     }
   );
 
-  constructor(props: T, context: IScopedContext) {
+  constructor(props: T) {
     super(props);
-
-    const scoped = context;
-    scoped.registerComponent(this);
 
     this.handleOutterScroll = this.handleOutterScroll.bind(this);
     this.tableRef = this.tableRef.bind(this);
@@ -679,7 +675,6 @@ export default class Table<
       hideCheckToggler,
       combineFromIndex,
       expandConfig,
-      formItem,
       keepItemSelectionOnPageChange,
       maxKeepItemSelectionLength,
       maxItemSelectionLength,
@@ -742,20 +737,7 @@ export default class Table<
       store.setSearchFormExpanded(true);
     }
 
-    formItem && isAlive(formItem) && formItem.setSubStore(store);
     Table.syncRows(store, this.props, undefined) && this.syncSelected();
-
-    this.toDispose.push(
-      reaction(
-        () =>
-          store
-            .getExpandedRows()
-            .filter(
-              row => row.defer && !row.loaded && !row.loading && !row.error
-            ),
-        (rows: Array<IRow>) => rows.forEach(this.loadDeferredRow)
-      )
-    );
   }
 
   static syncRows(
@@ -830,6 +812,8 @@ export default class Table<
   }
 
   componentDidMount() {
+    const scoped = this.context as IScopedContext;
+    scoped.registerComponent(this);
     const currentNode = this.dom.current!;
 
     this.initAutoFillHeight();
@@ -841,7 +825,20 @@ export default class Table<
     );
     const table = this.table!;
 
-    const {store, autoGenerateFilter, onSearchableFromInit} = this.props;
+    const {store, formItem, autoGenerateFilter, onSearchableFromInit} =
+      this.props;
+    formItem && isAlive(formItem) && formItem.setSubStore(store);
+    this.toDispose.push(
+      reaction(
+        () =>
+          store
+            .getExpandedRows()
+            .filter(
+              row => row.defer && !row.loaded && !row.loading && !row.error
+            ),
+        (rows: Array<IRow>) => rows.forEach(this.loadDeferredRow)
+      )
+    );
 
     // autoGenerateFilter 开启后
     // 如果没有一个 searchable 的 column crud 就不会初始化加载
@@ -1429,7 +1426,7 @@ export default class Table<
     onSelect &&
       onSelect(
         store.selectedRows.map(item => item.data),
-        store.unSelectedRows.map(item => item.data)
+        store.getUnSelectedItems()
       );
   }
 
@@ -1595,24 +1592,14 @@ export default class Table<
       return;
     }
 
-    const {store, affixColumns, itemActions} = this.props;
-
-    // if (
-    //   (affixColumns === false ||
-    //     (store.leftFixedColumns.length === 0 &&
-    //       store.rightFixedColumns.length === 0)) &&
-    //   (!itemActions || !itemActions.filter(item => !item.hiddenOnHover).length)
-    // ) {
-    //   return;
-    // }
-
+    const {store} = this.props;
     const id = tr.getAttribute('data-id') as string;
     const row = store.hoverRow;
 
     if (row?.id === id) {
       return;
     }
-    eachTree<IRow>(store.rows, (item: IRow) => item.setIsHover(item.id === id));
+    store.setHoverRow(id);
   }
 
   handleMouseLeave() {
@@ -1908,7 +1895,7 @@ export default class Table<
 
     // 当被修改列的 column 开启 quickEdit.saveImmediately 时，不展示提交、放弃按钮
     let isModifiedColumnSaveImmediately = false;
-    if (store.modifiedRows.length === 1) {
+    if (store.modified === 1) {
       const saveImmediatelyColumnNames: string[] =
         columns
           ?.map(column =>
@@ -2103,8 +2090,8 @@ export default class Table<
       );
     }
 
-    const prefix: Array<JSX.Element> = [];
-    const affix: Array<JSX.Element> = [];
+    const prefix: Array<React.JSX.Element> = [];
+    const affix: Array<React.JSX.Element> = [];
 
     if (column.isPrimary && store.isNested) {
       (store.footable &&
@@ -2913,7 +2900,7 @@ export default class Table<
               'Table-table--affixHeader':
                 affixHeader && !autoFillHeight && store.columnWidthReady,
               'Table-table--tableFillHeight':
-                autoFillHeight && !store.items.length
+                autoFillHeight && !store.rows.length
             },
             tableClassName
           )}
@@ -2924,7 +2911,11 @@ export default class Table<
           classnames={cx}
           columns={store.filteredColumns}
           columnsGroup={store.columnGroup}
-          rows={store.items} // store.rows 是没有变更的，所以不会触发更新
+          rows={
+            store.rows.length > store.lazyRenderAfter && !store.isNested
+              ? store.rows
+              : store.items
+          }
           placeholder={placeholder}
           render={render}
           onMouseMove={

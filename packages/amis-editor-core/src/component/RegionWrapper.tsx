@@ -1,6 +1,6 @@
 import {isAlive} from 'mobx-state-tree';
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef, releaseStore, retainStore} from 'amis-core';
 import {EditorManager} from '../manager';
 import {RegionConfig, RendererInfo} from '../plugin';
 import {needFillPlaceholder} from '../util';
@@ -11,7 +11,7 @@ import {RendererProps} from 'amis-core';
 export interface RegionWrapperProps {
   name: string;
   label: string;
-  placeholder?: string | JSX.Element;
+  placeholder?: string | React.JSX.Element;
   preferTag?: string;
   wrapperResolve?: (dom: HTMLElement, props: RendererProps) => HTMLElement;
   editorStore: EditorStoreType;
@@ -28,11 +28,14 @@ export interface RegionWrapperProps {
  * 2.构建 Node store 节点。
  */
 export class RegionWrapper extends React.Component<RegionWrapperProps> {
+  private host = new DomRef();
+  private initialized = false;
+
   static contextType = EditorNodeContext;
   parentNode: EditorNodeType;
   editorNode: EditorNodeType;
 
-  UNSAFE_componentWillMount() {
+  private initNode() {
     this.parentNode = (this.context as any)!;
 
     /**
@@ -63,13 +66,18 @@ export class RegionWrapper extends React.Component<RegionWrapperProps> {
   }
 
   componentDidMount() {
+    if (!this.initialized) {
+      this.initNode();
+      this.initialized = true;
+      this.forceUpdate();
+    }
     if (this.editorNode && isAlive(this.editorNode)) {
-      this.editorNode &&
-        this.markDom(
-          this.editorNode.id,
-          this.props.name,
-          this.props.rendererName
-        );
+      retainStore(this.editorNode);
+      this.markDom(
+        this.editorNode.id,
+        this.props.name,
+        this.props.rendererName
+      );
     }
   }
 
@@ -83,8 +91,12 @@ export class RegionWrapper extends React.Component<RegionWrapperProps> {
   }
 
   componentWillUnmount() {
-    if (this.editorNode && isAlive(this.editorNode) && this.parentNode) {
-      this.parentNode.removeChild(this.editorNode);
+    const {editorNode, parentNode} = this;
+    if (editorNode && parentNode) {
+      releaseStore(editorNode, () => {
+        if (isAlive(editorNode) && isAlive(parentNode))
+          parentNode.removeChild(editorNode);
+      });
     }
   }
 
@@ -92,7 +104,7 @@ export class RegionWrapper extends React.Component<RegionWrapperProps> {
    * 弄点标记
    */
   markDom(id: string, region: string, rendererName?: string) {
-    const dom = findDOMNode(this) as HTMLElement;
+    const dom = this.host.current!;
 
     if (!dom) {
       return;
@@ -108,6 +120,7 @@ export class RegionWrapper extends React.Component<RegionWrapperProps> {
   }
 
   render() {
+    if (!this.initialized) return null;
     const isLayoutItem =
       this.props.rendererName === 'wrapper' ||
       this.props.rendererName === 'container';
@@ -115,7 +128,7 @@ export class RegionWrapper extends React.Component<RegionWrapperProps> {
     if (needFillPlaceholder(this.props)) {
       isNeedFillPlaceholder = true;
     }
-    return (
+    return this.host.wrap(
       <EditorNodeContext.Provider value={this.editorNode}>
         {this.props.children}
         <span

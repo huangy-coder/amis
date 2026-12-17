@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-17",
+  "browser": "Chrome/159.0.8154.59",
+  "platform": "darwin-arm64",
+  "node": "v20.20.2",
+  "cpu": "Apple M5 Pro",
+  "network": "Loopback HTTP with local mock responses",
+  "consumers": [
+    {
+      "react": "18.3.1",
+      "reactDom": "18.3.1",
+      "reactTypes": "18.3.33",
+      "reactDomTypes": "18.3.7",
+      "development": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ],
+      "production": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ]
+    },
+    {
+      "react": "19.0.9",
+      "reactDom": "19.0.9",
+      "reactTypes": "19.0.14",
+      "reactDomTypes": "19.0.6",
+      "development": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ],
+      "production": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ]
+    },
+    {
+      "react": "19.1.10",
+      "reactDom": "19.1.10",
+      "reactTypes": "19.1.17",
+      "reactDomTypes": "19.1.11",
+      "development": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ],
+      "production": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ]
+    },
+    {
+      "react": "19.2.9",
+      "reactDom": "19.2.9",
+      "reactTypes": "19.2.18",
+      "reactDomTypes": "19.2.7",
+      "development": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ],
+      "production": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ]
+    },
+    {
+      "react": "19.3.1",
+      "reactDom": "19.3.1",
+      "reactTypes": "19.3.4",
+      "reactDomTypes": "19.3.0",
+      "development": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ],
+      "production": [
+        "form",
+        "details",
+        "remote",
+        "custom",
+        "editor"
+      ]
+    }
+  ],
+  "workspaces": [
+    {
+      "react": "18.3.1",
+      "suites": 200,
+      "tests": 1333,
+      "snapshots": 618,
+      "validationRuns": 3,
+      "sdk": [
+        "sdk.js",
+        "sdk-lite.js",
+        "sdk-full.js"
+      ],
+      "initialJsGzipBytes": 651130
+    },
+    {
+      "react": "19.3.1",
+      "suites": 200,
+      "tests": 1333,
+      "snapshots": 618,
+      "validationRuns": 3,
+      "sdk": [
+        "sdk.js",
+        "sdk-lite.js",
+        "sdk-full.js"
+      ],
+      "initialJsGzipBytes": 672943
+    }
+  ],
+  "officeViewer": {
+    "suites": 68,
+    "tests": 524,
+    "snapshots": 33
+  },
+  "localDocs": {
+    "examples": [
+      "custom",
+      "fields-tabs",
+      "sub-form",
+      "table",
+      "combo",
+      "formula",
+      "remote"
+    ],
+    "mockSubmissions": 4,
+    "errors": 0
+  },
+  "warnings": [
+    "React 18 development StrictMode reports findDOMNode for LegacyBoundary."
+  ],
+  "schemaSha256": "72f9bdf6cac83d6bd0ce6989b5fa0919895e1b5605f83712dcc6e45474c115f5",
+  "archives": [
+    {
+      "archive": "npm/amis-6.13.0.tgz",
+      "files": 854,
+      "sha256": "131fdaf00b4d3b4dc065b2912c23336c489b65d4b8299e59afe3c07889c61475"
+    },
+    {
+      "archive": "npm/amis-core-6.13.0.tgz",
+      "files": 589,
+      "sha256": "10bb6bcaf9b10886df01a92b4d2a30f768d7495748f596088869db16c783fa62"
+    },
+    {
+      "archive": "npm/amis-editor-6.13.0.tgz",
+      "files": 1737,
+      "sha256": "45d6ba6975d3e82dad1cfab156aa4b08f24f3f9daaeab7c824dd9cfb44638221"
+    },
+    {
+      "archive": "npm/amis-editor-core-6.13.0.tgz",
+      "files": 175,
+      "sha256": "97c6bb5af2cfaecd765e172a2ec858d3a10e2d6a9810d48b58a650f3719ba1d9"
+    },
+    {
+      "archive": "npm/amis-formula-6.13.0.tgz",
+      "files": 43,
+      "sha256": "90d45812af4e31a5ec6b9154828f8fd5079f808c0197f5e78fb2eda769aa98c9"
+    },
+    {
+      "archive": "npm/amis-theme-editor-helper-2.0.26.tgz",
+      "files": 189,
+      "sha256": "aa3e22a91a6530e72c0d6184b089e8f91be31a743132439f45ff3595f39811c3"
+    },
+    {
+      "archive": "npm/amis-ui-6.13.0.tgz",
+      "files": 1552,
+      "sha256": "d0d212389d3267daa0888365eff209251d2b0e9e18ebb38e3ae07090d06a31c6"
+    },
+    {
+      "archive": "sdk.tar.gz",
+      "files": 112,
+      "sha256": "73cbde4bfa3fb3f307458062de88ed4d0fc4c34144a365f206fc273c4b4f7b66"
+    }
+  ]
+}

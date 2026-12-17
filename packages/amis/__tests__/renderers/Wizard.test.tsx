@@ -1,5 +1,5 @@
 import React = require('react');
-import * as renderer from 'react-test-renderer';
+import type {fetcherResult} from 'amis-core';
 import {
   render,
   fireEvent,
@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import '../../src';
 import {render as amisRender} from '../../src';
-import {wait, makeEnv} from '../helper';
+import {waitForLoadingToFinish, wait, makeEnv} from '../helper';
 import {clearStoresCache} from '../../src';
 
 afterEach(() => {
@@ -183,26 +183,20 @@ test('Renderer:Wizard initApi default', async () => {
   await waitFor(() => {
     expect(getByText('名称')).toBeInTheDocument();
   });
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
   expect(fetcher).toHaveBeenCalled();
 });
 
 test('Renderer:Wizard initApi show loading', async () => {
-  const fetcher = jest.fn().mockImplementationOnce(() => {
-    return new Promise(async resolve => {
-      await wait(200, false); // 等一小会，否则会报没有被  act 包裹的错误
-
-      resolve({
-        data: {
-          status: 0,
-          msg: 'ok',
-          data: {
-            a: 3
-          }
-        }
-      });
-    });
-  });
+  let completeRequest: () => void;
+  const fetcher = jest.fn(
+    () =>
+      new Promise<fetcherResult>(resolve => {
+        completeRequest = () =>
+          resolve({status: 200, data: {status: 0, msg: 'ok', data: {a: 3}}});
+      })
+  );
 
   const {container, getByTestId} = render(
     amisRender(
@@ -257,6 +251,7 @@ test('Renderer:Wizard initApi show loading', async () => {
   });
   expect(container).toMatchSnapshot();
 
+  completeRequest!();
   await waitForElementToBeRemoved(() => getByTestId('spinner'));
   expect(container).toMatchSnapshot();
 });

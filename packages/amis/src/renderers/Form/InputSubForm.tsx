@@ -7,7 +7,6 @@ import {createObject, guid} from 'amis-core';
 import {Icon} from 'amis-ui';
 import {FormBaseControlSchema, AMISClassName} from '../../Schema';
 import Sortable from 'sortablejs';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {isMobile} from 'amis-core';
 import {PopUp} from 'amis-ui';
 import {autobind} from 'amis-core';
@@ -154,6 +153,7 @@ export default class SubFormControl extends React.PureComponent<
   static propsList: Array<string> = ['form', 'formStore'];
 
   state: SubFormState = {};
+  private itemsRef = React.createRef<HTMLDivElement>();
   dragTip?: HTMLElement;
   sortable?: Sortable;
   id: string = guid();
@@ -305,42 +305,40 @@ export default class SubFormControl extends React.PureComponent<
   initDragging() {
     const ns = this.props.classPrefix;
     const submitOnChange = this.props.submitOnChange;
-    const dom = findDOMNode(this) as HTMLElement;
-    this.sortable = new Sortable(
-      dom.querySelector(`.${ns}SubForm-values`) as HTMLElement,
-      {
-        group: `SubForm-${this.id}`,
-        animation: 150,
-        handle: `.${ns}SubForm-valueDragBar`,
-        ghostClass: `${ns}SubForm-value--dragging`,
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const value = this.props.value;
-          if (!Array.isArray(value)) {
-            return;
-          }
-          const newValue = value.concat();
-          newValue.splice(e.newIndex, 0, newValue.splice(e.oldIndex, 1)[0]);
-          this.props.onChange(newValue, submitOnChange, true);
+    const container = this.itemsRef.current;
+    if (!container) return;
+    this.sortable = new Sortable(container, {
+      group: `SubForm-${this.id}`,
+      animation: 150,
+      handle: `.${ns}SubForm-valueDragBar`,
+      ghostClass: `${ns}SubForm-value--dragging`,
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const value = this.props.value;
+        if (!Array.isArray(value)) {
+          return;
+        }
+        const newValue = value.concat();
+        newValue.splice(e.newIndex, 0, newValue.splice(e.oldIndex, 1)[0]);
+        this.props.onChange(newValue, submitOnChange, true);
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -427,7 +425,11 @@ export default class SubFormControl extends React.PureComponent<
     return (
       <>
         {Array.isArray(value) && value.length ? (
-          <div className={cx('SubForm-values', itemsClassName)} key="values">
+          <div
+            ref={this.itemsRef}
+            className={cx('SubForm-values', itemsClassName)}
+            key="values"
+          >
             {value.map((item: any, key) => (
               <div
                 className={cx(
@@ -542,7 +544,11 @@ export default class SubFormControl extends React.PureComponent<
     const tIdBuilder = testIdBuilder?.getChild('edit-single');
 
     return (
-      <div className={cx('SubForm-values', itemsClassName)} key="values">
+      <div
+        ref={this.itemsRef}
+        className={cx('SubForm-values', itemsClassName)}
+        key="values"
+      >
         <div
           className={cx(
             `SubForm-value`,

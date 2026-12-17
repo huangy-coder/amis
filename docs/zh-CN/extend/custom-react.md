@@ -296,7 +296,7 @@ import {Renderer, ScopedContext} from 'amis';
 export class CustomRenderer extends React.Component {
   static contextType = ScopedContext;
 
-  constructor() {
+  componentDidMount() {
     const scoped = this.context;
     scoped.registerComponent(this);
   }
@@ -310,7 +310,7 @@ export class CustomRenderer extends React.Component {
 }
 ```
 
-把自己注册进去了，其他组件就能引用到了。同时，如果你想找别的组件，也同样是通过 scoped 这个 context，如： `scoped.getComponentByName("xxxName")` 这样就能拿到目标组件的实例了（前提是目标组件已经配置了 name 为 `xxxName`）。
+在 `componentDidMount` 中注册实例，在 `componentWillUnmount` 中注销。React 严格模式在开发环境中会重复调用构造函数，在构造阶段注册可能留下未挂载的实例。其他组件可以通过 `scoped.getComponentByName("xxxName")` 获取配置了 `name: "xxxName"` 的组件实例。
 
 #### 其他功能方法
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import {autobind, PopOver, Overlay, toNumber} from 'amis-core';
 import PopUp from './PopUp';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef, findDomCompat} from 'amis-core';
 import isNumber from 'lodash/isNumber';
 
 export type OverlayAlignType = 'left' | 'center' | 'right';
@@ -18,11 +18,11 @@ export interface PopOverContainerProps {
     onClick: (e: React.MouseEvent) => void;
     isOpened: boolean;
     ref: any;
-  }) => JSX.Element;
+  }) => React.JSX.Element;
   disabled?: boolean;
   /** 弹出层打开时触发的事件 */
   onOpen?: () => void;
-  popOverRender: (props: {onClose: () => void}) => JSX.Element;
+  popOverRender: (props: {onClose: () => void}) => React.JSX.Element;
   popOverContainer?: any;
   popOverClassName?: string;
   mobileUI?: boolean;
@@ -57,11 +57,12 @@ export class PopOverContainer extends React.Component<
     isOpened: false
   };
 
-  target: any;
+  private trigger = new DomRef();
+  target: HTMLElement | null = null;
 
   @autobind
   targetRef(target: any) {
-    this.target = target ? findDOMNode(target) : null;
+    this.target = findDomCompat(target);
   }
 
   @autobind
@@ -98,7 +99,7 @@ export class PopOverContainer extends React.Component<
 
   @autobind
   getTarget() {
-    return this.target || (findDOMNode(this) as HTMLElement);
+    return this.target || this.trigger.current;
   }
 
   @autobind
@@ -150,7 +151,7 @@ export class PopOverContainer extends React.Component<
       [overlayWidthField || 'minWidth']:
         PopOverContainer.calcOverlayWidth(
           {width: overlayWidth},
-          this.target?.offsetWidth
+          this.target?.offsetWidth ?? 0
         ) || (this.target ? Math.max(this.target.offsetWidth, 100) : 'auto')
     };
   }
@@ -171,12 +172,14 @@ export class PopOverContainer extends React.Component<
 
     return (
       <>
-        {children({
-          isOpened: this.state.isOpened && this.props.show !== false,
-          onClick: this.handleClick,
-          ref: this.targetRef,
-          disabled
-        })}
+        {this.trigger.wrap(
+          children({
+            isOpened: this.state.isOpened && this.props.show !== false,
+            onClick: this.handleClick,
+            ref: this.targetRef,
+            disabled
+          })
+        )}
         {mobileUI ? (
           <PopUp
             isShow={this.state.isOpened && this.props.show !== false}

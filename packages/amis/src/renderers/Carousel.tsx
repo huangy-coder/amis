@@ -1,5 +1,6 @@
 import React, {MouseEvent, TouchEvent} from 'react';
-import Transition, {
+import {SlideTransition} from './SlideTransition';
+import {
   ENTERED,
   ENTERING,
   EXITING,
@@ -194,7 +195,7 @@ const defaultSchema = {
 const SCROLL_THRESHOLD = 20;
 
 export class Carousel extends React.Component<CarouselProps, CarouselState> {
-  wrapperRef: React.RefObject<HTMLDivElement> = React.createRef();
+  wrapperRef = React.createRef<HTMLDivElement>();
   intervalTimeout: NodeJS.Timer | number;
   durationTimeout: NodeJS.Timer | number;
 
@@ -638,7 +639,7 @@ export class Carousel extends React.Component<CarouselProps, CarouselState> {
     } = this.props;
     const {options, current, nextAnimation} = this.state;
 
-    let body: JSX.Element | null = null;
+    let body: React.JSX.Element | null = null;
     let carouselStyles: {
       [propName: string]: string;
     } = style ? {...style} : {};
@@ -778,14 +779,8 @@ export class Carousel extends React.Component<CarouselProps, CarouselState> {
             onMouseLeave={this.handleMouseLeave}
           >
             {options.map((option: any, key: number) => (
-              <Transition
-                mountOnEnter
-                unmountOnExit
-                in={key === current}
-                timeout={timeout}
-                key={key}
-              >
-                {(status: string) => {
+              <SlideTransition in={key === current} timeout={timeout} key={key}>
+                {(status, nodeRef) => {
                   if (status === ENTERING) {
                     this.wrapperRef.current &&
                       this.wrapperRef.current.childNodes.forEach(
@@ -808,6 +803,7 @@ export class Carousel extends React.Component<CarouselProps, CarouselState> {
 
                   return (
                     <div
+                      ref={nodeRef}
                       className={cx(
                         'Carousel-item',
                         animationName,
@@ -833,7 +829,7 @@ export class Carousel extends React.Component<CarouselProps, CarouselState> {
                     </div>
                   );
                 }}
-              </Transition>
+              </SlideTransition>
             ))}
           </div>
         );
@@ -961,11 +957,10 @@ export class Carousel extends React.Component<CarouselProps, CarouselState> {
 export class CarouselRenderer extends Carousel {
   static contextType = ScopedContext;
 
-  constructor(props: CarouselProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

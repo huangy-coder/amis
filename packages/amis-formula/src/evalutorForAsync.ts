@@ -58,7 +58,7 @@ export class AsyncEvaluator extends (Evaluator as any) {
 
     while (filters.length) {
       const filter = filters.shift()!;
-      const fn = this.filters[filter.name];
+      const fn = this.getFilter(filter.name);
 
       if (!fn) {
         throw new Error(`filter \`${filter.name}\` not exists.`);
@@ -307,10 +307,7 @@ export class AsyncEvaluator extends (Evaluator as any) {
   async funcCall(this: any, ast: {identifier: string; args: Array<any>}) {
     const fnName = `fn${ast.identifier}`;
     const fn =
-      this.functions[fnName] ||
-      this[fnName] ||
-      (this.filters.hasOwnProperty(ast.identifier) &&
-        this.filters[ast.identifier]);
+      this.functions[fnName] || this[fnName] || this.getFilter(ast.identifier);
 
     if (!fn) {
       throw new FormulaEvalError(`${ast.identifier}函数没有定义`);

@@ -41,9 +41,9 @@ export interface AMISWebComponentSchema extends AMISSchemaBase {
 }
 
 export default class WebComponent extends React.Component<RendererProps> {
-  renderBody(): JSX.Element | null {
+  renderBody(): React.JSX.Element | null {
     const {body, render} = this.props;
-    return body ? (render('body', body) as JSX.Element) : null;
+    return body ? (render('body', body) as React.JSX.Element) : null;
   }
 
   render() {
@@ -56,7 +56,7 @@ export default class WebComponent extends React.Component<RendererProps> {
         return s;
       }
     });
-    const Component = (tag as keyof JSX.IntrinsicElements) || 'div';
+    const Component = (tag as keyof React.JSX.IntrinsicElements) || 'div';
     return (
       <Component {...propsValues} style={style}>
         {this.renderBody()}

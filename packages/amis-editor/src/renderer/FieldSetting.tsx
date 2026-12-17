@@ -9,7 +9,7 @@ import pick from 'lodash/pick';
 import isEqual from 'lodash/isEqual';
 import debounce from 'lodash/debounce';
 import {isObject} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import {
   FormItem,
   FormControlProps,
@@ -52,6 +52,8 @@ export class FieldSetting extends React.Component<
   FieldSettingProps,
   FieldSettingState
 > {
+  private host = new DomRef();
+
   static defaultProps = {
     config: {
       showInputType: true,
@@ -130,7 +132,7 @@ export class FieldSetting extends React.Component<
   }
 
   componentDidMount() {
-    this.dom = findDOMNode(this) as HTMLElement;
+    this.dom = this.host.current!;
   }
 
   componentDidUpdate(
@@ -399,7 +401,7 @@ export class FieldSetting extends React.Component<
     const isFirstStep = this.isFirstStep();
     const fields = this.state.fields.concat();
 
-    return (
+    return this.host.wrap(
       <>
         {render(
           'field-setting',

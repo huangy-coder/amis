@@ -1,5 +1,5 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {findDomCompat} from 'amis-core';
 import omitBy from 'lodash/omitBy';
 import pick from 'lodash/pick';
 import findIndex from 'lodash/findIndex';
@@ -327,6 +327,7 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
   T,
   any
 > {
+  private rootElementRef = React.createRef<HTMLDivElement>();
   static propsList: Array<keyof CRUD2Props> = [
     'mode',
     'syncLocation',
@@ -397,7 +398,7 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
   lastData: any;
 
   timer: ReturnType<typeof setTimeout>;
-  mounted: boolean;
+  mounted = false;
 
   stopingAutoRefresh: boolean = false;
 
@@ -413,8 +414,6 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
       parsePrimitiveQuery
     } = props;
     const parseQueryOptions = this.getParseQueryOptions(props);
-
-    this.mounted = true;
 
     if (syncLocation && location && (location.query || location.search)) {
       store.updateQuery(
@@ -451,6 +450,7 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
   }
 
   componentDidMount() {
+    this.mounted = true;
     const {store, pickerMode, loadType, loadDataOnce, maxLoadNum, filter} =
       this.props;
 
@@ -848,7 +848,9 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
     this.getData();
 
     if (autoJumpToTopOnPagerChange && this.control) {
-      (findDOMNode(this.control) as HTMLElement).scrollIntoView();
+      (
+        findDomCompat(this.control) ?? this.rootElementRef.current
+      )?.scrollIntoView();
       const scrolledY = window.scrollY;
       scrolledY && window.scroll(0, scrolledY);
     }
@@ -1748,6 +1750,7 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
 
     return (
       <div
+        ref={this.rootElementRef}
         className={cx('Crud2', className, {
           'is-loading': store.loading,
           'is-mobile': mobileUI,
@@ -1823,11 +1826,10 @@ export default class CRUD2<T extends CRUD2Props> extends React.Component<
 export class CRUD2RendererBase<T extends CRUD2Props> extends CRUD2<T> {
   static contextType = ScopedContext;
 
-  constructor(props: T, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

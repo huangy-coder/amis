@@ -39,7 +39,6 @@ export class LazyComponent extends React.Component<
     super(props);
 
     this.handleVisibleChange = this.handleVisibleChange.bind(this);
-    this.mounted = true;
 
     this.state = {
       visible: props.defaultVisible ?? false,
@@ -48,6 +47,7 @@ export class LazyComponent extends React.Component<
   }
 
   componentDidMount() {
+    this.mounted = true;
     // jest 里面有点异常，先手动让它总是可见
     if (typeof jest !== 'undefined' || this.state.visible) {
       this.handleVisibleChange(true);

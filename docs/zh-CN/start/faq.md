@@ -51,7 +51,16 @@ title: 常见问题
 
 ## 集成到 React 项目中报错
 
-一般都是因为 React、Mobx、mobx-react 版本有关，参考 amis 项目的 [package.json](https://github.com/baidu/amis/blob/master/package.json)，将版本保持一致，尤其是 Mobx，目前 amis 中使用的版本是 4，因为兼容性的考虑短期内不会升级到 5/6，使用 MobX 5/6 肯定会报错。
+先在宿主应用中查看实际安装的依赖树。
+
+```sh
+npm ls react react-dom mobx mobx-react mobx-state-tree
+```
+
+- 本分支支持 React 18.3.1 和 React 19。检查 `react` 与 `react-dom` 的版本是否一致，尤其要排查本地链接的扩展是否安装了另一份 React。
+- 本分支使用 MobX 6、mobx-react 9 和 mobx-state-tree 7。若项目直接访问 amis 的 store，请检查自定义渲染器是否还依赖旧版 MobX。
+- 如果 React 19 下出现 `findDOMNode is not a function`，请检查报错堆栈中的扩展或动画组件，改用明确的 DOM ref。挂载应用使用 `react-dom/client` 的 `createRoot`，卸载时调用 `root.unmount()`。
+- 通过 npm 安装旧版 amis 时，请按其 `package.json` 核对要求。升级时保持 amis、amis-core 和 amis-ui 的版本配套。
 
 ## 有的功能在官网示例中能用，但在 React/SDK 中无法使用
 

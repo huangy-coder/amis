@@ -212,21 +212,21 @@ export interface FlexItemSchema extends AMISSchemaBase {
 export interface FlexItemProps
   extends RendererProps,
     Omit<FlexItemSchema, 'className'> {
-  children?: JSX.Element | ((props?: any) => JSX.Element);
+  children?: React.JSX.Element | ((props?: any) => React.JSX.Element);
 }
 
 export class FlexItem extends React.Component<FlexItemProps, object> {
   static propsList: Array<string> = ['body', 'className', 'children'];
 
-  renderBody(): JSX.Element | null {
+  renderBody(): React.JSX.Element | null {
     const {children, body, render, disabled} = this.props;
 
     return children
       ? typeof children === 'function'
-        ? (children(this.props) as JSX.Element)
-        : (children as JSX.Element)
+        ? (children(this.props) as React.JSX.Element)
+        : (children as React.JSX.Element)
       : body
-      ? (render('body', body, {disabled}) as JSX.Element)
+      ? (render('body', body, {disabled}) as React.JSX.Element)
       : null;
   }
 

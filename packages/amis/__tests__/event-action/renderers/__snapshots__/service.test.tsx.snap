@@ -414,17 +414,6 @@ exports[`doAction:service reload 2`] = `
                 </div>
               </div>
             </div>
-            <div
-              class="cxd-Spinner-overlay in"
-            />
-            <div
-              class="cxd-Spinner cxd-Spinner--overlay in"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--lg cxd-Spinner-icon--default"
-              />
-            </div>
           </div>
         </div>
       </div>
@@ -636,17 +625,6 @@ exports[`doAction:service reload with data 2`] = `
                   />
                 </div>
               </div>
-            </div>
-            <div
-              class="cxd-Spinner-overlay in"
-            />
-            <div
-              class="cxd-Spinner cxd-Spinner--overlay in"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--lg cxd-Spinner-icon--default"
-              />
             </div>
           </div>
         </div>
@@ -860,17 +838,6 @@ exports[`doAction:service(schemaApi) reload 2`] = `
                 </div>
               </div>
             </div>
-            <div
-              class="cxd-Spinner-overlay in"
-            />
-            <div
-              class="cxd-Spinner cxd-Spinner--overlay in"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--lg cxd-Spinner-icon--default"
-              />
-            </div>
           </div>
         </div>
       </div>
@@ -1083,17 +1050,6 @@ exports[`doAction:service(schemaApi) reload with data 2`] = `
                 </div>
               </div>
             </div>
-            <div
-              class="cxd-Spinner-overlay in"
-            />
-            <div
-              class="cxd-Spinner cxd-Spinner--overlay in"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--lg cxd-Spinner-icon--default"
-              />
-            </div>
           </div>
         </div>
       </div>
@@ -1301,21 +1257,10 @@ exports[`doAction:service(schemaApi+data) reload with data 2`] = `
                     placeholder=""
                     size="10"
                     type="text"
-                    value="18"
+                    value="20"
                   />
                 </div>
               </div>
-            </div>
-            <div
-              class="cxd-Spinner-overlay in"
-            />
-            <div
-              class="cxd-Spinner cxd-Spinner--overlay in"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--lg cxd-Spinner-icon--default"
-              />
             </div>
           </div>
         </div>

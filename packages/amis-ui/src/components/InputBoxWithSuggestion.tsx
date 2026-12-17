@@ -1,5 +1,4 @@
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {localeable, LocaleProps} from 'amis-core';
 import {themeable, ThemeProps} from 'amis-core';
 // @ts-ignore
@@ -55,6 +54,8 @@ export class InputBoxWithSuggestion extends React.Component<InputBoxWithSuggesti
     onClose();
   }
 
+  private wrapperRef: {current: HTMLDivElement | null} = {current: null};
+
   render() {
     const {
       placeholder,
@@ -77,7 +78,7 @@ export class InputBoxWithSuggestion extends React.Component<InputBoxWithSuggesti
     return (
       <PopOverContainer
         show={!!options.length}
-        popOverContainer={popOverContainer || (() => findDOMNode(this))}
+        popOverContainer={popOverContainer || (() => this.wrapperRef.current)}
         popOverRender={({onClose}) => (
           <>
             {searchable ? (
@@ -103,7 +104,10 @@ export class InputBoxWithSuggestion extends React.Component<InputBoxWithSuggesti
               className,
               isOpened ? 'is-active' : ''
             )}
-            ref={ref}
+            elementRef={node => {
+              this.wrapperRef.current = node;
+              ref(node);
+            }}
             placeholder={placeholder}
             disabled={disabled}
             value={value}

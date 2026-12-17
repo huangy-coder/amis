@@ -26,7 +26,7 @@ interface CustomYearsViewProps extends LocaleProps {
   mobileUI: boolean;
   updateOn?: string;
   setDate?: (date: string) => void;
-  renderYear?: (props: any, year: number) => JSX.Element;
+  renderYear?: (props: any, year: number) => React.JSX.Element;
   updateSelectedDate: (event: React.MouseEvent<any>, close?: boolean) => void;
   isValidDate?: (
     currentDate: moment.Moment,

@@ -18,7 +18,6 @@ import {themeable} from 'amis-core';
 import {autobind, camel} from 'amis-core';
 import {stripNumber} from 'amis-core';
 import {safeAdd, safeSub} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {Icon} from './icons';
 
 type MarksType = {
@@ -88,7 +87,7 @@ const valueToOffsetLeft = (value: any, min: number, max: number) =>
  * 双滑块涉及两个handle，单独抽一个组件
  */
 class HandleItem extends React.Component<HandleItemProps, HandleItemState> {
-  handleRef: React.RefObject<HTMLDivElement> = React.createRef();
+  handleRef = React.createRef<HTMLDivElement>();
   constructor(props: HandleItemProps) {
     super(props);
 
@@ -241,8 +240,8 @@ class HandleItem extends React.Component<HandleItemProps, HandleItemState> {
 
         <Overlay
           placement={tooltipPlacement}
-          target={() => findDOMNode(this)}
-          container={() => findDOMNode(this) as HTMLElement}
+          target={() => this.handleRef.current}
+          container={() => this.handleRef.current!}
           rootClose={false}
           show={true}
         >
@@ -316,7 +315,7 @@ export class Range extends React.Component<RangeItemProps, any> {
     min: (this.props.value as MultipleValue).min,
     max: (this.props.value as MultipleValue).max
   };
-  trackRef: React.RefObject<HTMLDivElement> = React.createRef();
+  trackRef = React.createRef<HTMLDivElement>();
 
   /**
    * 接收组件value变换

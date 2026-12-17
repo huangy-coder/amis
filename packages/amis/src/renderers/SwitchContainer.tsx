@@ -108,16 +108,16 @@ export default class SwitchContainer extends React.Component<
   }
 
   @autobind
-  renderBody(item: AMISStatusSchemaBase): JSX.Element | null {
+  renderBody(item: AMISStatusSchemaBase): React.JSX.Element | null {
     const {children, render, disabled} = this.props;
     const body = item?.body;
 
     const containerBody = children
       ? typeof children === 'function'
-        ? ((children as any)(this.props) as JSX.Element)
+        ? ((children as any)(this.props) as React.JSX.Element)
         : (children as any)
       : body
-      ? (render('body', body as any, {disabled}) as JSX.Element)
+      ? (render('body', body as any, {disabled}) as React.JSX.Element)
       : null;
 
     return <div style={{display: 'inline'}}>{containerBody}</div>;

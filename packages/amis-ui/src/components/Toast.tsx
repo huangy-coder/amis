@@ -279,6 +279,7 @@ export class ToastMessage extends React.Component<
   ToastMessageProps,
   ToastMessageState
 > {
+  private transitionRef = React.createRef<HTMLDivElement>();
   static defaultProps = {
     timeout: 5000,
     classPrefix: '',
@@ -291,7 +292,7 @@ export class ToastMessage extends React.Component<
     visible: false
   };
 
-  // content: React.RefObject<HTMLDivElement>;
+  // content: React.RefObject<HTMLDivElement | null>;
   timer: ReturnType<typeof setTimeout>;
   mounted: boolean = false;
 
@@ -351,6 +352,7 @@ export class ToastMessage extends React.Component<
 
     return (
       <Transition
+        nodeRef={this.transitionRef}
         mountOnEnter
         unmountOnExit
         in={this.state.visible}
@@ -361,6 +363,7 @@ export class ToastMessage extends React.Component<
         {(status: string) => {
           return (
             <div
+              ref={this.transitionRef}
               className={cx(
                 `Toast Toast--${level}`,
                 className,
@@ -390,14 +393,14 @@ export class ToastMessage extends React.Component<
               <div className={cx('Toast-content')}>
                 {typeof title === 'string' ? (
                   <span className={cx(`Toast-title`)}>{title}</span>
-                ) : React.isValidElement(title) ? (
-                  React.cloneElement(title as React.ReactElement, {
+                ) : React.isValidElement<{className?: string}>(title) ? (
+                  React.cloneElement(title, {
                     className: cx(`Toast-title`, title?.props?.className ?? '')
                   })
                 ) : null}
 
-                {React.isValidElement(body) ? (
-                  React.cloneElement(body as React.ReactElement, {
+                {React.isValidElement<{className?: string}>(body) ? (
+                  React.cloneElement(body, {
                     className: cx(`Toast-body`, body?.props?.className ?? '')
                   })
                 ) : typeof body === 'string' || typeof body === 'object' ? (

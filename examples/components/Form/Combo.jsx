@@ -58,7 +58,7 @@ export default {
                   className: 'm-t-n-xs',
                   size: 'sm',
                   actionType: 'dialog',
-                  visibleOn: 'data.combo1.length > 1',
+                  visibleOn: '(data.combo1 || []).length > 1',
                   dialog: {
                     title: '对 Combo 进行 拖拽排序',
                     body: {
@@ -417,8 +417,7 @@ export default {
               body: [
                 {
                   type: 'tpl',
-                  tpl:
-                    '<p class="m-b-xl">添加时可选择类型，比如这个例子，可以选择是文本类型还是数字类型</p>'
+                  tpl: '<p class="m-b-xl">添加时可选择类型，比如这个例子，可以选择是文本类型还是数字类型</p>'
                 },
                 {
                   type: 'combo',

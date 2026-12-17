@@ -7,7 +7,7 @@
 import React from 'react';
 import Html from './Html';
 import {EnvContext, uncontrollable} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {DomRef} from 'amis-core';
 import Tooltip from './Tooltip';
 import {ClassNamesFn, themeable} from 'amis-core';
 import {Overlay} from 'amis-core';
@@ -63,7 +63,7 @@ export interface TooltipObject {
   /**
    * 浮层内容可通过JSX渲染
    */
-  children?: () => JSX.Element;
+  children?: () => React.JSX.Element;
   /**
    * 挂载容器元素
    */
@@ -164,8 +164,10 @@ export class TooltipWrapper extends React.Component<
     this.moutned = false;
   }
 
+  private host = new DomRef();
+
   getTarget() {
-    return findDOMNode(this);
+    return this.host.current;
   }
 
   show() {
@@ -279,7 +281,7 @@ export class TooltipWrapper extends React.Component<
     onClick && onClick(e);
   }
 
-  render() {
+  render(): React.ReactNode {
     const props = this.props;
 
     const child = React.Children.only(props.children);
@@ -341,7 +343,10 @@ export class TooltipWrapper extends React.Component<
     }
 
     return [
-      child ? React.cloneElement(child as any, childProps) : null,
+      this.host.wrap(
+        child ? React.cloneElement(child as any, childProps) : null,
+        'trigger'
+      ),
 
       <Overlay
         key="overlay"

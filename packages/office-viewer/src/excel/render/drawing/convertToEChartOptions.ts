@@ -1,4 +1,3 @@
-import type echarts from 'echarts';
 import {Workbook} from '../../Workbook';
 import {IChartSpace} from '../../types/IChartSpace';
 import {fromBarChart} from './chart/fromBarChart';

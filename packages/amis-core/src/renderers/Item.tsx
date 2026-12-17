@@ -38,7 +38,7 @@ import {HocStoreFactory} from '../WithStore';
 import {wrapControl} from './wrapControl';
 import debounce from 'lodash/debounce';
 import {isApiOutdated, isEffectiveApi} from '../utils/api';
-import {findDomCompat as findDOMNode} from '../utils/findDomCompat';
+import {DomRef} from '../utils/findDomCompat';
 import {
   createObjectFromChain,
   dataMapping,
@@ -580,7 +580,7 @@ export interface FormItemProps extends RendererProps {
     schema: Partial<FormSchemaBase>,
     region: string,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   onFocus: (e: any) => void;
   onBlur: (e: any) => void;
 
@@ -589,7 +589,7 @@ export interface FormItemProps extends RendererProps {
   setValue: (value: any, key: string) => void; // 不建议使用 为了兼容 v1
 
   inputClassName?: string;
-  renderControl?: (props: FormControlProps) => JSX.Element;
+  renderControl?: (props: FormControlProps) => React.JSX.Element;
 
   inputOnly?: boolean;
   renderLabel?: boolean;
@@ -631,7 +631,7 @@ export type FormControlProps = RendererProps & {
 export type FormItemComponent = React.ComponentType<FormItemProps>;
 export type FormControlComponent = React.ComponentType<FormControlProps>;
 
-export interface FormItemConfig extends FormItemBasicConfig {
+export interface FormItemConfig extends Omit<FormItemBasicConfig, 'component'> {
   component: FormControlComponent;
 }
 
@@ -642,7 +642,7 @@ const getItemLabelClassName = (props: FormItemProps) => {
     : classNames(
         labelClassName,
         setThemeClassName({
-          ...props,
+          data: props.data,
           name: 'labelClassName',
           id,
           themeCss,
@@ -660,16 +660,18 @@ const getItemInputClassName = (props: FormItemProps) => {
 
 export class FormItemWrap extends React.Component<FormItemProps> {
   lastSearchTerm: any;
-  target: HTMLElement;
+  private host = new DomRef();
+  get target() {
+    return this.host.current;
+  }
   mounted = false;
   initedOptionFilled = false;
   initedApiFilled = false;
   toDispose: Array<() => void> = [];
 
-  constructor(props: FormItemProps) {
-    super(props);
-
-    const {formItem: model, formInited, addHook, initAutoFill} = props;
+  componentDidMount() {
+    this.mounted = true;
+    const {formItem: model, formInited, addHook, initAutoFill} = this.props;
     if (!model) {
       return;
     }
@@ -723,11 +725,6 @@ export class FormItemWrap extends React.Component<FormItemProps> {
         ? model.addInitHook(onInit, 999)
         : addHook(onInit, 'init', 'post')
     );
-  }
-
-  componentDidMount() {
-    this.mounted = true;
-    this.target = findDOMNode(this) as HTMLElement;
   }
 
   componentDidUpdate(prevProps: FormItemProps) {
@@ -1203,7 +1200,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
     model.closeDialog(confirmed);
   }
 
-  renderControl(): JSX.Element | null {
+  renderControl(): React.JSX.Element | null {
     const {
       // 这里解构，不可轻易删除，避免被rest传到子组件
       inputClassName,
@@ -1244,7 +1241,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
           },
           model?.errClassNames,
           setThemeClassName({
-            ...this.props,
+            data: this.props.data,
             name: 'wrapperCustomStyle',
             id: rest.id,
             themeCss: rest.wrapperCustomStyle,
@@ -1264,10 +1261,13 @@ export class FormItemWrap extends React.Component<FormItemProps> {
   static layoutRenderers: {
     [propsName: string]: (
       props: FormItemProps,
-      renderControl: () => JSX.Element | null
-    ) => JSX.Element;
+      renderControl: () => React.JSX.Element | null
+    ) => React.JSX.Element;
   } = {
-    horizontal: (props: FormItemProps, renderControl: () => JSX.Element) => {
+    horizontal: (
+      props: FormItemProps,
+      renderControl: () => React.JSX.Element
+    ) => {
       let {
         className,
         style,
@@ -1326,7 +1326,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             },
             model?.errClassNames,
             setThemeClassName({
-              ...props,
+              data: props.data,
               name: 'wrapperCustomStyle',
               id,
               themeCss: wrapperCustomStyle,
@@ -1428,7 +1428,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                     `Form-description`,
                     descriptionClassName,
                     setThemeClassName({
-                      ...props,
+                      data: props.data,
                       name: 'descriptionClassName',
                       id,
                       themeCss,
@@ -1442,7 +1442,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
       );
     },
 
-    normal: (props: FormItemProps, renderControl: () => JSX.Element) => {
+    normal: (props: FormItemProps, renderControl: () => React.JSX.Element) => {
       let {
         className,
         style,
@@ -1488,7 +1488,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             },
             model?.errClassNames,
             setThemeClassName({
-              ...props,
+              data: props.data,
               name: 'wrapperCustomStyle',
               id,
               themeCss: wrapperCustomStyle,
@@ -1562,7 +1562,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                       `Form-description`,
                       descriptionClassName,
                       setThemeClassName({
-                        ...props,
+                        data: props.data,
                         name: 'descriptionClassName',
                         id,
                         themeCss,
@@ -1615,7 +1615,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                       `Form-description`,
                       descriptionClassName,
                       setThemeClassName({
-                        ...props,
+                        data: props.data,
                         name: 'descriptionClassName',
                         id,
                         themeCss,
@@ -1630,7 +1630,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
       );
     },
 
-    inline: (props: FormItemProps, renderControl: () => JSX.Element) => {
+    inline: (props: FormItemProps, renderControl: () => React.JSX.Element) => {
       let {
         className,
         style,
@@ -1676,7 +1676,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             },
             model?.errClassNames,
             setThemeClassName({
-              ...props,
+              data: props.data,
               name: 'wrapperCustomStyle',
               id,
               themeCss: wrapperCustomStyle,
@@ -1752,7 +1752,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                     `Form-description`,
                     descriptionClassName,
                     setThemeClassName({
-                      ...props,
+                      data: props.data,
                       name: 'descriptionClassName',
                       id,
                       themeCss,
@@ -1766,7 +1766,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
       );
     },
 
-    row: (props: FormItemProps, renderControl: () => JSX.Element) => {
+    row: (props: FormItemProps, renderControl: () => React.JSX.Element) => {
       let {
         className,
         style,
@@ -1811,7 +1811,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             },
             model?.errClassNames,
             setThemeClassName({
-              ...props,
+              data: props.data,
               name: 'wrapperCustomStyle',
               id,
               themeCss: wrapperCustomStyle,
@@ -1888,7 +1888,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                   `Form-description`,
                   descriptionClassName,
                   setThemeClassName({
-                    ...props,
+                    data: props.data,
                     name: 'descriptionClassName',
                     id,
                     themeCss,
@@ -1901,7 +1901,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
       );
     },
 
-    flex: (props: FormItemProps, renderControl: () => JSX.Element) => {
+    flex: (props: FormItemProps, renderControl: () => React.JSX.Element) => {
       let {
         className,
         style,
@@ -1950,7 +1950,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             },
             model?.errClassNames,
             setThemeClassName({
-              ...props,
+              data: props.data,
               name: 'wrapperCustomStyle',
               id,
               themeCss: wrapperCustomStyle,
@@ -2035,7 +2035,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
                       `Form-description`,
                       descriptionClassName,
                       setThemeClassName({
-                        ...props,
+                        data: props.data,
                         name: 'descriptionClassName',
                         id,
                         themeCss,
@@ -2079,9 +2079,12 @@ export class FormItemWrap extends React.Component<FormItemProps> {
 
     return (
       <>
-        {renderLayout(this.props, this.renderControl.bind(this))}
+        {this.host.wrap(
+          renderLayout(this.props, this.renderControl.bind(this))
+        )}
 
-        {model
+        {/* 首次打开后保留弹层，保证关闭动画和回调可以完成。 */}
+        {model?.dialogSchema || model?.dialogOpen
           ? render(
               'modal',
               {
@@ -2098,7 +2101,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
             )
           : null}
 
-        {model ? (
+        {model?.popOverSchema || model?.popOverOpen ? (
           <Overlay
             container={popOverContainer || this.target}
             target={() => this.target}
@@ -2125,7 +2128,7 @@ export class FormItemWrap extends React.Component<FormItemProps> {
           </Overlay>
         ) : null}
         <CustomStyle
-          {...this.props}
+          data={data}
           config={{
             themeCss: themeCss || css,
             classNames: [
@@ -2272,7 +2275,7 @@ export function asFormItem(config: Omit<FormItemConfig, 'component'>) {
             sizeMutable: config.sizeMutable,
             wrap: config.wrap,
             showErrorMsg: config.showErrorMsg,
-            ...Control.defaultProps
+            ...('defaultProps' in Control ? Control.defaultProps : {})
           };
           static propsList: any = [
             'value',

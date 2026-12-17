@@ -283,6 +283,8 @@ export function isObjectShallowModified(
   stack: Array<any> = [],
   maxDepth: number = -1
 ): boolean {
+  // 同一引用无需递归遍历。自定义比较器仍能决定相同值是否算变化。
+  if (prev === next && typeof strictModeOrFunc !== 'function') return false;
   if (Array.isArray(prev) && Array.isArray(next)) {
     return prev.length !== next.length
       ? true
@@ -324,11 +326,7 @@ export function isObjectShallowModified(
   }
 
   const keys = Object.keys(prev);
-  const nextKeys = Object.keys(next);
-  if (
-    keys.length !== nextKeys.length ||
-    keys.sort().join(',') !== nextKeys.sort().join(',')
-  ) {
+  if (keys.length !== Object.keys(next).length) {
     return true;
   }
 
@@ -345,6 +343,7 @@ export function isObjectShallowModified(
   for (let i: number = keys.length - 1; i >= 0; i--) {
     const key = keys[i];
     if (
+      !Object.prototype.propertyIsEnumerable.call(next, key) ||
       isObjectShallowModified(
         prev[key],
         next[key],
@@ -2393,7 +2392,7 @@ export function evalTrackExpression(
     .join('');
 }
 
-// 很奇怪的问题，react-json-view import 有些情况下 mod.default 才是 esModule
+// 很奇怪的问题，@microlink/react-json-view import 有些情况下 mod.default 才是 esModule
 export function importLazyComponent(mod: any) {
   return mod.default.__esModule ? mod.default : mod;
 }

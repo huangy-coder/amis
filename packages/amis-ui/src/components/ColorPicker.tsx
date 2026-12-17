@@ -5,7 +5,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {SketchPicker, GithubPicker, ColorResult} from 'react-color';
 import {Icon} from './icons';
 import {Overlay} from 'amis-core';
@@ -62,8 +61,8 @@ export class ColorControl extends React.PureComponent<
   };
   popover: any;
   closeTimer: number;
-  preview: React.RefObject<HTMLElement>;
-  input: React.RefObject<HTMLInputElement>;
+  preview = React.createRef<HTMLElement>();
+  input = React.createRef<HTMLInputElement>();
   constructor(props: ColorProps) {
     super(props);
 
@@ -79,8 +78,6 @@ export class ColorControl extends React.PureComponent<
     this.clearValue = this.clearValue.bind(this);
     this.handleInputChange = this.handleInputChange.bind(this);
     this.handleClick = this.handleClick.bind(this);
-    this.preview = React.createRef();
-    this.input = React.createRef();
   }
 
   componentDidUpdate(prevProps: ColorProps) {
@@ -276,6 +273,8 @@ export class ColorControl extends React.PureComponent<
     return `#${redHex}${greenHex}${blueHex}${alphaHex}`;
   }
 
+  private containerRef = React.createRef<HTMLDivElement>();
+
   render() {
     const {
       classPrefix: ns,
@@ -302,6 +301,7 @@ export class ColorControl extends React.PureComponent<
 
     return (
       <div
+        ref={this.containerRef}
         className={cx(
           `ColorPicker`,
           {
@@ -353,9 +353,9 @@ export class ColorControl extends React.PureComponent<
         {!mobileUI && isOpened ? (
           <Overlay
             placement={placement || 'auto'}
-            target={() => findDOMNode(this)}
+            target={() => this.containerRef.current}
             onHide={this.close}
-            container={popOverContainer || (() => findDOMNode(this))}
+            container={popOverContainer || (() => this.containerRef.current)}
             containerSelector={popOverContainerSelector}
             rootClose={false}
             show

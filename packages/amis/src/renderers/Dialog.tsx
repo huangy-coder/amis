@@ -24,7 +24,6 @@ import {
 import {reaction} from 'mobx';
 import {Icon} from 'amis-ui';
 import {ModalStore, IModalStore} from 'amis-core';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {Spinner} from 'amis-ui';
 import {
   IServiceStore,
@@ -65,6 +64,10 @@ export interface DialogProps
 }
 
 export default class Dialog extends React.Component<DialogProps> {
+  private modalDom: HTMLDivElement | null = null;
+  private setModalDom = (element: HTMLDivElement | null) => {
+    this.modalDom = element;
+  };
   static propsList: Array<string> = [
     'title',
     'size',
@@ -120,8 +123,11 @@ export default class Dialog extends React.Component<DialogProps> {
     this.handleFormSaved = this.handleFormSaved.bind(this);
     this.handleFormChange = this.handleFormChange.bind(this);
     this.handleChildFinished = this.handleChildFinished.bind(this);
+  }
 
-    const store = props.store;
+  componentDidMount() {
+    this.isDead = false;
+    const {store} = this.props;
     this.reaction = reaction(
       () => `${store.loading}${store.error}`,
       () => this.forceUpdate()
@@ -312,7 +318,7 @@ export default class Dialog extends React.Component<DialogProps> {
 
     const activeElem = document.activeElement as HTMLElement;
     if (activeElem) {
-      const dom = findDOMNode(this) as HTMLElement;
+      const dom = this.modalDom;
       dom && !dom.contains(activeElem) && activeElem.blur();
     }
   }
@@ -386,7 +392,7 @@ export default class Dialog extends React.Component<DialogProps> {
 
   @autobind
   getPopOverContainer() {
-    return (findDOMNode(this) as HTMLElement).querySelector(
+    return this.modalDom?.querySelector(
       `.${this.props.classPrefix}Modal-content`
     );
   }
@@ -536,6 +542,7 @@ export default class Dialog extends React.Component<DialogProps> {
     return (
       <Wrapper
         {...rest}
+        onRootRef={this.setModalDom}
         classPrefix={classPrefix}
         className={cx(className)}
         style={style}
@@ -823,10 +830,9 @@ export class DialogRenderer extends Dialog {
   static contextType = ScopedContext;
   clearErrorTimer: ReturnType<typeof setTimeout>;
 
-  constructor(props: DialogProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    super.componentDidMount();
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

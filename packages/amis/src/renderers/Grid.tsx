@@ -128,7 +128,7 @@ export interface GridProps
     index: number,
     length: number,
     props: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
 }
 
 function fromBsClass(cn: string) {

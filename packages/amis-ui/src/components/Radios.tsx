@@ -44,7 +44,7 @@ interface RadioProps extends OptionProps {
   labelClassName?: string;
   classPrefix: string;
   classnames: ClassNamesFn;
-  renderLabel?: (item: Option, props: RadioProps) => JSX.Element;
+  renderLabel?: (item: Option, props: RadioProps) => React.JSX.Element;
   testIdBuilder?: TestIdBuilder;
 }
 

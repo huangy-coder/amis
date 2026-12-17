@@ -28,7 +28,7 @@ export class TitleBar extends React.PureComponent<TitleBarProps, any> {
     right: false
   };
 
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const {
       className,
       title,

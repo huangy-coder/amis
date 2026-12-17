@@ -66,8 +66,8 @@ export class Cascader extends React.Component<CascaderProps, CascaderState> {
     labelField: 'label',
     valueField: 'value'
   };
-  tabsRef: React.RefObject<HTMLDivElement> = React.createRef();
-  tabRef: React.RefObject<HTMLDivElement> = React.createRef();
+  tabsRef = React.createRef<HTMLDivElement>();
+  tabRef = React.createRef<HTMLDivElement>();
   constructor(props: CascaderProps) {
     super(props);
     this.state = {

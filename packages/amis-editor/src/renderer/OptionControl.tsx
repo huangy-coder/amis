@@ -3,7 +3,6 @@
  */
 
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import cx from 'classnames';
 import DeepDiff from 'deep-diff';
 import uniqBy from 'lodash/uniqBy';
@@ -58,7 +57,7 @@ export interface OptionSource {
   label: string;
   value: SourceType;
   test?: (value: Omit<OptionControlState, 'source'>) => boolean;
-  render?: (props: OptionSourceControlProps) => JSX.Element;
+  render?: (props: OptionSourceControlProps) => React.JSX.Element;
   component?: React.ComponentType<OptionSourceControlProps>;
 }
 
@@ -78,17 +77,11 @@ export type SourceType = 'custom' | 'api' | 'apicenter' | 'variable' | string;
 class CustomOptionControl extends React.Component<OptionSourceControlProps> {
   sortable?: Sortable;
   drag?: HTMLElement | null;
-  target: HTMLElement | null;
-
-  @autobind
-  targetRef(ref: any) {
-    this.target = ref ? (findDOMNode(ref) as HTMLElement) : null;
-  }
 
   @autobind
   dragRef(ref: any) {
     if (!this.drag && ref) {
-      this.initDragging();
+      this.initDragging(ref);
     } else if (this.drag && !ref) {
       this.destroyDragging();
     }
@@ -96,43 +89,38 @@ class CustomOptionControl extends React.Component<OptionSourceControlProps> {
     this.drag = ref;
   }
 
-  initDragging() {
+  initDragging(list: HTMLElement) {
     const {onChange} = this.props;
-    const dom = findDOMNode(this) as HTMLElement;
-
-    this.sortable = new Sortable(
-      dom.querySelector('.ae-OptionControl-content') as HTMLElement,
-      {
-        group: 'OptionControlGroup',
-        animation: 150,
-        handle: '.ae-OptionControlItem-dragBar',
-        ghostClass: 'ae-OptionControlItem--dragging',
-        onEnd: (e: any) => {
-          // 没有移动
-          if (e.newIndex === e.oldIndex) {
-            return;
-          }
-
-          // 换回来
-          const parent = e.to as HTMLElement;
-          if (e.oldIndex < parent.childNodes.length - 1) {
-            parent.insertBefore(
-              e.item,
-              parent.childNodes[
-                e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
-              ]
-            );
-          } else {
-            parent.appendChild(e.item);
-          }
-
-          const options = this.props.options.concat();
-          options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
-
-          onChange({options});
+    this.sortable = new Sortable(list, {
+      group: 'OptionControlGroup',
+      animation: 150,
+      handle: '.ae-OptionControlItem-dragBar',
+      ghostClass: 'ae-OptionControlItem--dragging',
+      onEnd: (e: any) => {
+        // 没有移动
+        if (e.newIndex === e.oldIndex) {
+          return;
         }
+
+        // 换回来
+        const parent = e.to as HTMLElement;
+        if (e.oldIndex < parent.childNodes.length - 1) {
+          parent.insertBefore(
+            e.item,
+            parent.childNodes[
+              e.oldIndex > e.newIndex ? e.oldIndex + 1 : e.oldIndex
+            ]
+          );
+        } else {
+          parent.appendChild(e.item);
+        }
+
+        const options = this.props.options.concat();
+        options.splice(e.newIndex, 0, options.splice(e.oldIndex, 1)[0]);
+
+        onChange({options});
       }
-    );
+    });
   }
 
   destroyDragging() {
@@ -475,7 +463,7 @@ class CustomOptionControl extends React.Component<OptionSourceControlProps> {
                   buttons: operationBtn
                 },
                 {
-                  popOverContainer: null // amis 渲染挂载节点会使用 this.target
+                  popOverContainer: null
                 }
               )
             : render('delete', {
@@ -570,7 +558,7 @@ class CustomOptionControl extends React.Component<OptionSourceControlProps> {
           <div className="ae-OptionControl-placeholder">无选项</div>
         )}
         <div className="ae-OptionControl-footer">
-          <Button level="enhance" onClick={this.handleAdd} ref={this.targetRef}>
+          <Button level="enhance" onClick={this.handleAdd}>
             添加选项
           </Button>
           {/* {render('option-control-batchAdd', this.buildBatchAddSchema())} */}

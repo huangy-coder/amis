@@ -1,9 +1,13 @@
 import React = require('react');
-import * as renderer from 'react-test-renderer';
 import {fireEvent, render, waitFor} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender} from '../../../src';
-import {makeEnv, replaceReactAriaIds, wait} from '../../helper';
+import {
+  waitForLoadingToFinish,
+  makeEnv,
+  replaceReactAriaIds,
+  wait
+} from '../../helper';
 
 test('doAction:service reload', async () => {
   const notify = jest.fn();
@@ -116,6 +120,7 @@ test('doAction:service reload', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -218,6 +223,7 @@ test('doAction:service reload with data', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -311,6 +317,7 @@ test('doAction:service(schemaApi) reload', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -409,6 +416,7 @@ test('doAction:service(schemaApi) reload with data', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -511,5 +519,6 @@ test('doAction:service(schemaApi+data) reload with data', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });

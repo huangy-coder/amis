@@ -204,10 +204,8 @@ export default class InputSignatureComp extends React.Component<
 export class InputSignatureRenderer extends InputSignatureComp {
   static contextType = ScopedContext;
 
-  constructor(props: IInputSignatureProps, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
   }
 

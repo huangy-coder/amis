@@ -2,6 +2,7 @@
 import React from 'react';
 import hoistNonReactStatic from 'hoist-non-react-statics';
 import {IStatusStore, StatusStore} from './store/status';
+import {releaseStore, retainStore} from './store/lifecycle';
 import {destroy} from 'mobx-state-tree';
 
 export interface StatusScopedProps {
@@ -9,16 +10,15 @@ export interface StatusScopedProps {
 }
 
 export interface StatusScopedWrapperProps {
-  children: (props: {statusStore: IStatusStore}) => JSX.Element;
+  children: (props: {statusStore: IStatusStore}) => React.JSX.Element;
 }
 
 export function StatusScopedWrapper({children}: StatusScopedWrapperProps) {
   const store = React.useMemo(() => StatusStore.create({}), []);
   React.useEffect(() => {
-    return () => {
-      destroy(store);
-    };
-  }, []);
+    retainStore(store);
+    return () => releaseStore(store, () => destroy(store));
+  }, [store]);
 
   return children({statusStore: store});
 }
@@ -26,13 +26,11 @@ export function StatusScopedWrapper({children}: StatusScopedWrapperProps) {
 export function StatusScoped<
   T extends React.ComponentType<React.ComponentProps<T> & StatusScopedProps>
 >(ComposedComponent: T) {
-  const wrapped = (
-    props: JSX.LibraryManagedAttributes<
-      T,
-      Omit<React.ComponentProps<T>, keyof StatusScopedProps>
-    > & {},
-    ref: any
-  ) => {
+  type Props = React.JSX.LibraryManagedAttributes<
+    T,
+    Omit<React.ComponentProps<T>, keyof StatusScopedProps>
+  >;
+  return React.forwardRef<React.ComponentRef<T>, Props>((props, ref) => {
     return (
       <StatusScopedWrapper>
         {({statusStore}) => (
@@ -44,7 +42,5 @@ export function StatusScoped<
         )}
       </StatusScopedWrapper>
     );
-  };
-
-  return React.forwardRef(wrapped as any) as typeof wrapped;
+  });
 }

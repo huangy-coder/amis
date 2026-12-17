@@ -51,14 +51,15 @@ import {Button, SpinnerExtraProps, TooltipWrapper} from 'amis-ui';
 import {Select} from 'amis-ui';
 import {getExprProperties, isObject} from 'amis-core';
 import pick from 'lodash/pick';
-import {findDomCompat as findDOMNode} from 'amis-core';
+import {findDomCompat} from 'amis-core';
 import {evalExpression, filter} from 'amis-core';
 import {isEffectiveApi, isApiOutdated, str2function} from 'amis-core';
 import omit from 'lodash/omit';
 import find from 'lodash/find';
 import findIndex from 'lodash/findIndex';
 import {Html} from 'amis-ui';
-import {Icon, confirm} from 'amis-ui';
+import {Icon} from 'amis-ui';
+import {confirm} from 'amis-ui/lib/components/Alert';
 import {
   BaseSchema,
   SchemaApi,
@@ -87,6 +88,7 @@ import {
 
 import type {AMISPaginationSchema, PaginationProps} from './Pagination';
 import {isAlive} from 'mobx-state-tree';
+import {untracked} from 'mobx';
 import isPlainObject from 'lodash/isPlainObject';
 import memoize from 'lodash/memoize';
 import {Spinner} from 'amis-ui';
@@ -590,6 +592,7 @@ const INNER_EVENTS: Array<CRUDRendererEvent> = [
 ];
 
 export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
+  private rootElementRef = React.createRef<HTMLDivElement>();
   static propsList: Array<keyof CRUDProps> = [
     'bulkActions',
     'itemActions',
@@ -687,7 +690,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
   lastData: any;
 
   timer: ReturnType<typeof setTimeout>;
-  mounted: boolean;
+  mounted = false;
   /** 父容器, 主要用于定位CRUD内部popover的挂载点 */
   parentContainer: Element | null;
 
@@ -735,8 +738,6 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
     } = props;
     const parseQueryOptions = this.getParseQueryOptions(props);
 
-    this.mounted = true;
-
     if (syncLocation && location && (location.query || location.search)) {
       store.updateQuery(
         parseQuery(location, parseQueryOptions),
@@ -776,6 +777,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
   }
 
   componentDidMount() {
+    this.mounted = true;
     const {store, autoGenerateFilter, perPageField, columns} = this.props;
     if (this.props.perPage && !store.query[perPageField || 'perPage']) {
       store.changePage(store.page, this.props.perPage);
@@ -919,7 +921,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
 
   /** 查找CRUD最近层级的父窗口 */
   getClosestParentContainer() {
-    const dom = findDOMNode(this) as HTMLElement;
+    const dom = this.rootElementRef.current!;
     const overlay = dom?.closest('[role=dialog]');
 
     return overlay;
@@ -1708,7 +1710,9 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       if (this.control.scrollToTop) {
         this.control.scrollToTop();
       } else {
-        (findDOMNode(this.control) as HTMLElement).scrollIntoView();
+        (
+          findDomCompat(this.control) ?? this.rootElementRef.current
+        )?.scrollIntoView();
         const scrolledY = window.scrollY;
         scrolledY && window.scroll(0, scrolledY);
       }
@@ -2070,71 +2074,17 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
         .concat(itemsRest);
     }
 
+    // 用原始对象的引用匹配，保留同一行第一次出现的编辑副本和原始顺序。
+    const selected = new Set(newItems.map(item => item.__pristine || item));
+    const edited = new Map<object, any>();
+    for (const item of unSelectedItems) {
+      if (item.__pristine && !edited.has(item.__pristine)) {
+        edited.set(item.__pristine, item);
+      }
+    }
     const newUnSelectedItems = store.items
-      .filter(item => !newItems.find(a => (a.__pristine || a) === item))
-      .map(item => unSelectedItems.find(a => a.__pristine === item) || item);
-
-    // if (keepItemSelectionOnPageChange && store.selectedItems.length) {
-    //   const oldItems = store.selectedItems.concat();
-    //   const oldUnselectedItems = store.unSelectedItems.concat();
-
-    //   const isSameValue = (
-    //     a: Record<string, unknown>,
-    //     item: Record<string, unknown>
-    //   ) => {
-    //     const oldValue = a[primaryField || 'id'];
-    //     const itemValue = item[primaryField || 'id'];
-    //     const isSame = strictMode
-    //       ? oldValue === itemValue
-    //       : oldValue == itemValue;
-    //     return a === item || (oldValue && isSame);
-    //   };
-
-    //   items.forEach(item => {
-    //     const idx = findIndex(oldItems, a => isSameValue(a, item));
-
-    //     if (~idx) {
-    //       oldItems[idx] = item;
-    //     } else {
-    //       oldItems.push(item);
-    //     }
-
-    //     const idx2 = findIndex(oldUnselectedItems, a => isSameValue(a, item));
-
-    //     if (~idx2) {
-    //       oldUnselectedItems.splice(idx2, 1);
-    //     }
-    //   });
-
-    //   unSelectedItems.forEach(item => {
-    //     const idx = findIndex(oldUnselectedItems, a => isSameValue(a, item));
-
-    //     const idx2 = findIndex(oldItems, a => isSameValue(a, item));
-
-    //     if (~idx) {
-    //       oldUnselectedItems[idx] = item;
-    //     } else {
-    //       oldUnselectedItems.push(item);
-    //     }
-    //     !~idx && ~idx2 && oldItems.splice(idx2, 1);
-    //   });
-
-    //   newItems = oldItems;
-    //   newUnSelectedItems = oldUnselectedItems;
-
-    //   // const thisBatch = items.concat(unSelectedItems);
-    //   // let notInThisBatch = (item: any) =>
-    //   //   !find(
-    //   //     thisBatch,
-    //   //     a => a[primaryField || 'id'] == item[primaryField || 'id']
-    //   //   );
-
-    //   // newItems = store.selectedItems.filter(notInThisBatch);
-    //   // newUnSelectedItems = store.unSelectedItems.filter(notInThisBatch);
-
-    //   // newItems.push(...items);
-    //   // newUnSelectedItems.push(...unSelectedItems);
-    // }
+      .filter(item => !selected.has(item))
+      .map(item => edited.get(item) ?? item);
 
     if (pickerMode && multiple === false && newItems.length > 1) {
       newUnSelectedItems.push.apply(
@@ -2328,8 +2278,14 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
     store.setUnSelectedItems(unSelected);
   }
 
+  // 表格、卡片和列表会在自己的 observer 中调用工具栏回调。
+  // props 由 React 更新，工具栏仍需跟踪其读取的 store 字段。
+  private get toolbarProps() {
+    return untracked(() => this.props);
+  }
+
   hasBulkActionsToolbar() {
-    const {headerToolbar, footerToolbar, enableBulkActions} = this.props;
+    const {headerToolbar, footerToolbar, enableBulkActions} = this.toolbarProps;
 
     if (enableBulkActions === false) {
       return false;
@@ -2344,7 +2300,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
   }
 
   hasBulkActions() {
-    const {bulkActions, itemActions, store} = this.props;
+    const {bulkActions, itemActions, store} = this.toolbarProps;
 
     if (!bulkActions || !bulkActions.length) {
       return false;
@@ -2374,7 +2330,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       classnames: cx,
       primaryField,
       enableBulkActions
-    } = this.props;
+    } = this.toolbarProps;
 
     if (!bulkActions || !bulkActions.length || enableBulkActions === false) {
       return null;
@@ -2485,7 +2441,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       alwaysShowPagination,
       perPageAvailable,
       testIdBuilder
-    } = this.props;
+    } = this.toolbarProps;
     const {page, lastPage} = store;
 
     if (
@@ -2557,7 +2513,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       classnames: cx,
       translate: __,
       alwaysShowPagination
-    } = this.props;
+    } = this.toolbarProps;
 
     if (store.lastPage <= 1 && !alwaysShowPagination) {
       return null;
@@ -2583,7 +2539,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       classPrefix: ns,
       translate: __,
       testIdBuilder
-    } = this.props;
+    } = this.toolbarProps;
 
     const items = childProps.items;
 
@@ -2627,7 +2583,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       translate: __,
       testIdBuilder,
       loadMoreProps = {}
-    } = this.props;
+    } = this.toolbarProps;
     const {page, lastPage} = store;
 
     const {
@@ -2685,7 +2641,12 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
   }
 
   renderFilterToggler() {
-    const {store, classnames: cx, translate: __, filterTogglable} = this.props;
+    const {
+      store,
+      classnames: cx,
+      translate: __,
+      filterTogglable
+    } = this.toolbarProps;
 
     if (!store.filterTogglable) {
       return null;
@@ -2724,7 +2685,12 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
   }
 
   renderExportCSV(toolbar: Schema) {
-    const {store, classPrefix: ns, translate: __, loadDataOnce} = this.props;
+    const {
+      store,
+      classPrefix: ns,
+      translate: __,
+      loadDataOnce
+    } = this.toolbarProps;
     const api = (toolbar as Schema).api;
     const filename = toolbar.filename;
 
@@ -2758,7 +2724,13 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       return null;
     }
 
-    const {render, store, mobileUI, translate: __, testIdBuilder} = this.props;
+    const {
+      render,
+      store,
+      mobileUI,
+      translate: __,
+      testIdBuilder
+    } = this.toolbarProps;
     const type = (toolbar as Schema).type || toolbar;
 
     if (type === 'bulkActions' || type === 'bulk-actions') {
@@ -2800,7 +2772,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
         }))
         .filter(item => item.dom);
       const len = children.length;
-      const cx = this.props.classnames;
+      const cx = this.toolbarProps.classnames;
       if (len) {
         return (
           <div
@@ -2864,7 +2836,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
       index: number
     ) => React.ReactNode
   ) {
-    let {toolbar, toolbarInline, headerToolbar} = this.props;
+    let {toolbar, toolbarInline, headerToolbar} = this.toolbarProps;
 
     if (toolbar) {
       if (Array.isArray(headerToolbar)) {
@@ -2890,7 +2862,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
     childProps: any,
     toolbarRenderer?: (toolbar: SchemaNode, index: number) => React.ReactNode
   ) {
-    let {toolbar, toolbarInline, footerToolbar} = this.props;
+    let {toolbar, toolbarInline, footerToolbar} = this.toolbarProps;
 
     if (toolbar) {
       if (Array.isArray(footerToolbar)) {
@@ -3173,7 +3145,13 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
         valueField: valueField || primaryField,
         primaryField: primaryField,
         hideQuickSaveBtn,
-        items: store.data.items,
+        // 本地数据由 CRUD 初始化筛选和分页。首次渲染不要让 Table 再从
+        // source 读出未经分页的所有行。保留 initFetch: false 的原有行为。
+        items:
+          store.data.items ??
+          (this.props.source && this.props.initFetch !== false && !pickerMode
+            ? []
+            : undefined),
         fullItems: store.itemsAsArray,
         query: store.query,
         orderBy: store.query.orderBy,
@@ -3219,6 +3197,7 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
 
     return (
       <div
+        ref={this.rootElementRef}
         className={cx('Crud', className, {
           'is-loading': store.loading,
           'is-mobile': mobileUI
@@ -3254,11 +3233,10 @@ export default class CRUD<T extends CRUDProps> extends React.Component<T, any> {
 export class CRUDRendererBase<T extends CRUDProps> extends CRUD<T> {
   static contextType = ScopedContext;
 
-  constructor(props: T, context: IScopedContext) {
-    super(props);
-
-    const scoped = context;
+  componentDidMount() {
+    const scoped = this.context as IScopedContext;
     scoped.registerComponent(this);
+    return super.componentDidMount();
   }
 
   componentWillUnmount() {

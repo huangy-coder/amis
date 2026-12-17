@@ -483,6 +483,7 @@ export class TextControlPlugin extends BasePlugin {
       },
       {
         title: '外观',
+        mountOnEnter: true,
         body: getSchemaTpl(
           'collapseGroup',
           [
@@ -542,6 +543,7 @@ export class TextControlPlugin extends BasePlugin {
       },
       {
         title: '事件',
+        mountOnEnter: true,
         className: 'p-none',
         body: [
           getSchemaTpl('eventControl', {

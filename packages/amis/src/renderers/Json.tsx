@@ -1,7 +1,7 @@
 import React from 'react';
 import {AMISSchemaBase, Renderer, RendererProps} from 'amis-core';
 
-import type {InteractionProps} from 'react-json-view';
+import type {InteractionProps} from '@microlink/react-json-view';
 import {autobind, getPropValue, noop} from 'amis-core';
 import {BaseSchema} from '../Schema';
 import {
@@ -11,7 +11,7 @@ import {
 } from 'amis-core';
 
 export const JsonView = React.lazy(() =>
-  import('react-json-view').then(importLazyComponent)
+  import('@microlink/react-json-view').then(importLazyComponent)
 );
 /**
  * JSON 数据查看/编辑控件。用于展示或编辑 JSON 数据，支持复制、折叠、键排序等。

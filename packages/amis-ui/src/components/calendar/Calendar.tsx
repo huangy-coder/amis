@@ -96,20 +96,20 @@ interface BaseDatePickerProps {
     props: any,
     currentDate: moment.Moment,
     selectedDate: moment.Moment
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   renderMonth?: (
     props: any,
     month: number,
     year: number,
     date: any
-  ) => JSX.Element;
+  ) => React.JSX.Element;
   renderQuarter?: (
     props: any,
     quartar: number,
     year?: number,
     date?: moment.Moment
-  ) => JSX.Element;
-  renderYear?: (props: any, year: number) => JSX.Element;
+  ) => React.JSX.Element;
+  renderYear?: (props: any, year: number) => React.JSX.Element;
   schedules?: Array<{
     startTime: Date;
     endTime: Date;

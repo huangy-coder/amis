@@ -28,7 +28,6 @@ import {
 } from '../Schema';
 import {ActionSchema} from './Action';
 import {Card} from 'amis-ui';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {Icon} from 'amis-ui';
 import type {
   AMISButtonSchema,
@@ -385,8 +384,10 @@ export class CardRenderer extends React.Component<CardProps> {
     this.props.onCheck && this.props.onCheck(item);
   }
 
+  private cardRef = React.createRef<HTMLDivElement>();
+
   getPopOverContainer() {
-    return findDOMNode(this);
+    return this.cardRef.current;
   }
 
   handleQuickChange(
@@ -418,7 +419,7 @@ export class CardRenderer extends React.Component<CardProps> {
       header
     } = this.props;
 
-    const toolbars: Array<JSX.Element> = [];
+    const toolbars: Array<React.JSX.Element> = [];
     if (header) {
       const {highlightClassName, highlight} = header;
       if (
@@ -545,7 +546,7 @@ export class CardRenderer extends React.Component<CardProps> {
     const {render} = this.props;
 
     if (typeof node === 'string' || typeof node === 'number') {
-      return render(region, node, {key}) as JSX.Element;
+      return render(region, node, {key}) as React.JSX.Element;
     }
 
     const childNode: AMISSchema = node as AMISSchema;
@@ -554,7 +555,7 @@ export class CardRenderer extends React.Component<CardProps> {
       return render(region, node, {
         key,
         itemRender: this.itemRender.bind(this)
-      }) as JSX.Element;
+      }) as React.JSX.Element;
     }
 
     return this.renderField(region, childNode, key, this.props);
@@ -610,7 +611,7 @@ export class CardRenderer extends React.Component<CardProps> {
               onAction: this.handleAction,
               onQuickChange: this.handleQuickChange
             }
-          ) as JSX.Element
+          ) as React.JSX.Element
         }
       </div>
     );
@@ -770,7 +771,7 @@ export class CardRenderer extends React.Component<CardProps> {
                 poster: poster,
                 src: mediaUrl,
                 isLive: isLive
-              }) as JSX.Element
+              }) as React.JSX.Element
             }
           </div>
         );
@@ -824,6 +825,7 @@ export class CardRenderer extends React.Component<CardProps> {
     return (
       <Card
         {...rest}
+        elementRef={this.cardRef}
         title={this.rederTitle()}
         subTitle={this.renderSubTitle()}
         subTitlePlaceholder={this.renderSubTitlePlaceholder()}
@@ -922,7 +924,7 @@ export class CardItemFieldRenderer extends TableCell {
     }
 
     if (contentsOnly) {
-      return body as JSX.Element;
+      return body as React.JSX.Element;
     }
     Component = Component || 'div';
 

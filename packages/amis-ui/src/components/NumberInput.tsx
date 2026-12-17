@@ -420,7 +420,7 @@ export class NumberInput extends React.Component<NumberProps, NumberState> {
       />
     );
   }
-  render(): JSX.Element {
+  render(): React.JSX.Element {
     const {
       classnames: cx,
       value,

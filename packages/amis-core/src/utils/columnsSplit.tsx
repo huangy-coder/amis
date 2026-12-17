@@ -11,7 +11,7 @@ export function columnsSplit(
 ) {
   if (Array.isArray(columnsCount) && columnsCount.length) {
     let bodyIndex = 0;
-    const bodyList: JSX.Element[] = [];
+    const bodyList: React.JSX.Element[] = [];
     const maxSize = Math.max(Math.round(12 / Math.max(...columnsCount)), 1);
     let cellClassName = `Grid-col--sm${maxSize}`;
     columnsCount.forEach((columnSize, groupIndex) => {

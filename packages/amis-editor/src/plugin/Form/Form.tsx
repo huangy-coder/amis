@@ -127,7 +127,7 @@ export class FormPlugin extends BasePlugin {
     {
       key: 'body',
       label: '表单集合',
-      matchRegion: (elem: JSX.Element) => !!elem?.props.noValidate,
+      matchRegion: (elem: React.JSX.Element) => !!elem?.props.noValidate,
       renderMethod: 'renderBody',
       preferTag: '表单项',
       dndMode: (schema: any) => {
@@ -1169,6 +1169,7 @@ export class FormPlugin extends BasePlugin {
         },
         {
           title: '外观',
+          mountOnEnter: true,
           body: getSchemaTpl('collapseGroup', [
             {
               title: '布局',
@@ -1461,6 +1462,7 @@ export class FormPlugin extends BasePlugin {
         },
         {
           title: '事件',
+          mountOnEnter: true,
           className: 'p-none',
           body: [
             getSchemaTpl('eventControl', {

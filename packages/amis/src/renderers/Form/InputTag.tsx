@@ -12,7 +12,6 @@ import isInteger from 'lodash/isInteger';
 import unionWith from 'lodash/unionWith';
 import compact from 'lodash/compact';
 import uniq from 'lodash/uniq';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {PopUp, ResultBox, SpinnerExtraProps} from 'amis-ui';
 import {autobind, filterTree, createObject} from 'amis-core';
 import {Spinner} from 'amis-ui';
@@ -117,7 +116,7 @@ export default class TagControl extends React.PureComponent<
   TagProps,
   TagState
 > {
-  input: React.RefObject<any> = React.createRef();
+  private boxRef = React.createRef<HTMLDivElement>();
 
   static defaultProps = {
     resetValue: '',
@@ -540,12 +539,12 @@ export default class TagControl extends React.PureComponent<
 
   @autobind
   getTarget() {
-    return this.input.current;
+    return this.boxRef.current;
   }
 
   @autobind
   getParent() {
-    return this.input.current && findDOMNode(this.input.current)!.parentElement;
+    return this.boxRef.current?.parentElement;
   }
 
   reload(subpath?: string, query?: any) {
@@ -625,9 +624,9 @@ export default class TagControl extends React.PureComponent<
             <div className={cx(className, `TagControl`)}>
               {/* @ts-ignore 怪了为啥类型不对，后续看 */}
               <ResultBox
+                elementRef={this.boxRef}
                 {...getInputProps({
                   name,
-                  ref: this.input,
                   placeholder: __(placeholder ?? 'Tag.placeholder'),
                   value: this.state.inputValue,
                   onKeyDown: this.handleKeyDown,

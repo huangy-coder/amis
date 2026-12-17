@@ -139,7 +139,7 @@ exports[`Renderer:chained-select 1`] = `
                           >
                             <span
                               class="string-value"
-                              style="cursor: default;"
+                              style="cursor: default; word-break: break-all;"
                             >
                               "
                               a,b
@@ -284,14 +284,6 @@ exports[`Renderer:chained-select 1`] = `
                   icon="right-arrow-bold"
                 />
               </span>
-            </div>
-            <div
-              class="cxd-Spinner in cxd-ChainedSelectControl-spinner"
-              data-testid="spinner"
-            >
-              <div
-                class="cxd-Spinner-icon cxd-Spinner-icon--sm cxd-Spinner-icon--default"
-              />
             </div>
           </div>
         </div>

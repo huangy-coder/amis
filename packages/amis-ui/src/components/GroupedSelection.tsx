@@ -17,7 +17,7 @@ export class GroupedSelection extends BaseSelection<BaseSelectionProps> {
     key: string = `${index}`,
     styles: object = {},
     testIdBuilder?: TestIdBuilder
-  ): JSX.Element {
+  ): React.JSX.Element {
     const {
       disabled,
       classnames: cx,
@@ -73,7 +73,7 @@ export class GroupedSelection extends BaseSelection<BaseSelectionProps> {
     index: number,
     hasParent: boolean = false,
     styles: object = {}
-  ): JSX.Element {
+  ): React.JSX.Element {
     const {
       disabled,
       classnames: cx,
@@ -125,7 +125,7 @@ export class GroupedSelection extends BaseSelection<BaseSelectionProps> {
     key: string = `${index}`,
     styles: object = {},
     testIdBuilder?: TestIdBuilder
-  ): JSX.Element {
+  ): React.JSX.Element {
     const {
       labelClassName,
       disabled,

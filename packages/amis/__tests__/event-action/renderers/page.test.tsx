@@ -1,9 +1,8 @@
 import React = require('react');
-import * as renderer from 'react-test-renderer';
 import {fireEvent, render, waitFor} from '@testing-library/react';
 import '../../../src';
 import {render as amisRender} from '../../../src';
-import {makeEnv} from '../../helper';
+import {waitForLoadingToFinish, makeEnv} from '../../helper';
 
 test('doAction:page reload', async () => {
   const notify = jest.fn();
@@ -91,6 +90,7 @@ test('doAction:page reload', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -185,6 +185,7 @@ test('doAction:page reload with data', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });
 
@@ -281,5 +282,6 @@ test('doAction:page reload with data(same name)', async () => {
     ).toBeInTheDocument();
   });
 
+  await waitForLoadingToFinish(container);
   expect(container).toMatchSnapshot();
 });

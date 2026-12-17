@@ -33,11 +33,11 @@ export interface TableContentProps extends LocaleProps {
   }>;
   rows: Array<IRow>;
   placeholder?: string | SchemaTpl;
-  render: (region: string, node: SchemaNode, props?: any) => JSX.Element;
+  render: (region: string, node: SchemaNode, props?: any) => React.JSX.Element;
   onMouseMove?: (event: React.MouseEvent) => void;
   onScroll: (event: React.UIEvent) => void;
   tableRef: (table?: HTMLTableElement | null) => void;
-  renderHeadCell: (column: IColumn, props?: any) => JSX.Element;
+  renderHeadCell: (column: IColumn, props?: any) => React.JSX.Element;
   renderCell: (
     region: string,
     column: IColumn,
@@ -101,15 +101,11 @@ export function renderItemActions(
 ) {
   const {itemActions, render, store, classnames: cx} = props;
 
-  if (!store.hoverRow) {
-    return null;
-  }
-
   const finalActions = Array.isArray(itemActions)
     ? itemActions.filter(action => !action.hiddenOnHover)
     : [];
 
-  if (!finalActions.length) {
+  if (!finalActions.length || !store.hoverRow) {
     return null;
   }
 
@@ -339,7 +335,7 @@ export default observer((props: TableContentProps) => {
       tableClassName={tableClassName}
       columnWidthReady={store.columnWidthReady}
       someChecked={store.someChecked}
-      allChecked={store.allChecked}
+      allChecked={store.someChecked && store.allChecked}
       isSelectionThresholdReached={store.isSelectionThresholdReached}
       orderBy={store.orderBy}
       orderDir={store.orderDir}

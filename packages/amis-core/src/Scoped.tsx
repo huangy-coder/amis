@@ -156,9 +156,7 @@ function createScopedTools(
     unRegisterComponent(component: ScopedComponentType) {
       // 自己本身实际上注册在父级 Scoped 上。
       if (component.props.$path === path && parent) {
-        // 如果是自己，尝试把自己从父级 Scoped 上移除，否则在某些场景下会导致父级的 children 一直增长。
-        const idx = parent.children!.indexOf(self);
-        ~idx && parent.children!.splice(idx, 1);
+        if (self.component === component) self.component = undefined;
         return parent.unRegisterComponent(component);
       }
 
@@ -451,43 +449,43 @@ function createScopedTools(
     }
   };
 
-  registerFunction(
-    'GETRENDERERDATA',
-    (componentId: string, path?: string, scoped: any = self) => {
-      const component = scoped.getComponentById(componentId);
-      const data = component?.getData?.();
-      if (path) {
-        const variable = getVariable(data, path);
-        return variable;
-      }
-      return data;
-    }
-  );
-
-  registerFunction(
-    'GETRENDERERPROP',
-    (componentId: string, path?: string, scoped: any = self) => {
-      const component = scoped.getComponentById(componentId);
-      const props = component?.props;
-      if (path) {
-        const variable = getVariable(props, path);
-        return variable;
-      }
-      return props;
-    }
-  );
-
-  if (!parent) {
-    return self;
-  }
-
-  !parent.children && (parent.children = []);
-
-  // 把孩子带上
-  parent.children!.push(self);
-
   return self;
 }
+
+// 公式全局注册一次，执行时查找作用域。捕获创建时的 self 会让已卸载的
+// 弹窗仍被 Evaluator 引用，也会让不同页面的同名组件互相干扰。
+function getFormulaScope(data: RendererData): IScopedContext {
+  const scoped = data?.event?.context?.scoped;
+  if (typeof scoped?.getComponentById === 'function') return scoped;
+
+  // 没有事件上下文时，使用最近挂载且仍存在的页面。
+  const roots = rootScopedContext.children;
+  return roots?.[roots.length - 1] ?? rootScopedContext;
+}
+
+registerFunction(
+  'GETRENDERERDATA',
+  function (componentId: string, path?: string, scoped?: IScopedContext) {
+    const scope = scoped ?? getFormulaScope(this.context);
+    const component = scope.getComponentById(componentId);
+    const data =
+      component &&
+      'getData' in component &&
+      typeof component.getData === 'function'
+        ? component.getData()
+        : undefined;
+    return path ? getVariable(data, path) : data;
+  }
+);
+
+registerFunction(
+  'GETRENDERERPROP',
+  function (componentId: string, path?: string, scoped?: IScopedContext) {
+    const scope = scoped ?? getFormulaScope(this.context);
+    const props = scope.getComponentById(componentId)?.props;
+    return path && props ? getVariable(props, path) : props;
+  }
+);
 
 function closeDialog(component: ScopedComponentType) {
   (component.context as IScopedContext)
@@ -527,7 +525,7 @@ export function HocScoped<
     static contextType = ScopedContext;
     static ComposedComponent = ComposedComponent;
     ref: any;
-    scoped?: IScopedContext;
+    scoped: IScopedContext;
 
     constructor(props: ScopedProps, context: IScopedContext) {
       super(props);
@@ -538,9 +536,12 @@ export function HocScoped<
         this.props.env,
         rendererType
       );
+    }
 
-      const scopeRef = props.scopeRef;
-      scopeRef && scopeRef(this.scoped);
+    componentDidMount() {
+      const scoped = this.scoped;
+      if (scoped.parent) (scoped.parent.children ??= []).push(scoped);
+      this.props.scopeRef?.(scoped);
     }
 
     getWrappedInstance() {
@@ -559,14 +560,19 @@ export function HocScoped<
     componentWillUnmount() {
       const scopeRef = this.props.scopeRef;
       scopeRef && scopeRef(null);
-      delete this.scoped;
+      const scoped = this.scoped;
+      const siblings = scoped.parent?.children;
+      if (siblings) {
+        const index = siblings.indexOf(scoped);
+        if (index >= 0) siblings.splice(index, 1);
+      }
     }
 
     render() {
       const {scopeRef, ...rest} = this.props;
 
       return (
-        <ScopedContext.Provider value={this.scoped!}>
+        <ScopedContext.Provider value={this.scoped}>
           <ComposedComponent
             {
               ...(rest as any) /* todo */

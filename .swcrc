@@ -11,7 +11,7 @@
       "decoratorMetadata": true,
       "legacyDecorator": true,
       "react": {
-        "runtime": "classic"
+        "runtime": "automatic"
       }
     },
     "keepClassNames": true,

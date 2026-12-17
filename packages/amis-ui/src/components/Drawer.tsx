@@ -22,6 +22,7 @@ import {getContainerWithFullscreen} from './Modal';
 type DrawerPosition = 'top' | 'right' | 'bottom' | 'left';
 
 export interface DrawerProps {
+  onRootRef?: (element: HTMLDivElement | null) => void;
   className?: string;
   bodyClassName?: string;
   size: any;
@@ -69,7 +70,10 @@ export class Drawer extends React.Component<DrawerProps, DrawerState> {
     overlay: true
   };
 
-  modalDom: HTMLElement;
+  private transitionRef = {current: null as HTMLDivElement | null};
+  get modalDom() {
+    return this.transitionRef.current;
+  }
   contentDom: HTMLElement;
   isRootClosed = false;
   resizer = React.createRef<HTMLDivElement>();
@@ -101,7 +105,9 @@ export class Drawer extends React.Component<DrawerProps, DrawerState> {
     }
   }
 
-  contentRef = (ref: any) => (this.contentDom = ref);
+  contentRef = (ref: any) => {
+    this.contentDom = ref;
+  };
 
   handleEnter = () => {
     document.body.classList.add(`is-modalOpened`);
@@ -159,7 +165,8 @@ export class Drawer extends React.Component<DrawerProps, DrawerState> {
   };
 
   modalRef = (ref: any) => {
-    this.modalDom = ref;
+    this.transitionRef.current = ref;
+    this.props.onRootRef?.(ref);
     if (ref) {
       addModal(this);
       (ref as HTMLElement).classList.add(
@@ -331,6 +338,7 @@ export class Drawer extends React.Component<DrawerProps, DrawerState> {
     return (
       <Portal container={getContainerWithFullscreen(container)}>
         <Transition
+          nodeRef={this.transitionRef}
           mountOnEnter
           unmountOnExit
           appear

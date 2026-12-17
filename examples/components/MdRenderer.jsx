@@ -1,6 +1,5 @@
 /* eslint-disable no-unused-vars */
 import React from 'react';
-import {findDomCompat as findDOMNode} from 'amis-core';
 import {createRoot} from 'react-dom/client';
 import {getTheme, render} from 'amis';
 import {LazyComponent} from 'amis-core';
@@ -36,7 +35,7 @@ function eachDom(dom, iterator) {
 
 class Preview extends React.Component {
   static displayName = 'MarkdownRenderer';
-  ref = null;
+  previewRef = React.createRef();
   roots = [];
   constructor(props) {
     super(props);
@@ -66,10 +65,9 @@ class Preview extends React.Component {
   }
 
   componentWillUnmount() {
-    // 立即 unmout 会报错
-    window.requestAnimationFrame(() => {
-      this.roots.forEach(root => root.unmount());
-    });
+    // 等父级提交结束再卸载独立的示例根，避免影响重新挂载的示例。
+    const roots = this.roots.splice(0);
+    queueMicrotask(() => roots.forEach(root => root.unmount()));
   }
 
   divRef(ref) {
@@ -81,8 +79,8 @@ class Preview extends React.Component {
   }
 
   renderSchema() {
-    const scripts = document.querySelectorAll('script[type="text/schema"]');
-    if (!scripts && !scripts.length) {
+    const scripts = this.ref?.querySelectorAll('script[type="text/schema"]');
+    if (!scripts?.length) {
       return;
     }
 
@@ -113,7 +111,7 @@ class Preview extends React.Component {
       root.render(
         <LazyComponent
           {...this.props}
-          container={() => findDOMNode(this)}
+          container={() => this.previewRef.current}
           component={CodePreview}
           code={script.innerText}
           scope={props.scope}
@@ -147,7 +145,7 @@ class Preview extends React.Component {
 
   render() {
     return (
-      <div className="MDPreview">
+      <div className="MDPreview" ref={this.previewRef}>
         <div className="markdown" ref={this.divRef}>
           Doc
         </div>

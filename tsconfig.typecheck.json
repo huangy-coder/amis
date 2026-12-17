@@ -1,21 +1,59 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "paths": {
-      "amis-core": ["./packages/amis-core/src/index.tsx"],
-      "amis-formula": ["./packages/amis-formula/src/index.ts"],
-      "amis-ui": ["./packages/amis-ui/src/index.tsx"],
-      "amis": ["./packages/amis/src/index.tsx"],
-      "amis-editor-core": ["./packages/amis-editor-core/src/index.ts"],
-      "amis-editor": ["./packages/amis-editor/src/index.tsx"],
+      "amis-core": [
+        "./packages/amis-core/src/index.tsx"
+      ],
+      "amis-formula": [
+        "./packages/amis-formula/src/index.ts"
+      ],
+      "amis-ui": [
+        "./packages/amis-ui/src/index.tsx"
+      ],
+      "amis": [
+        "./packages/amis/src/index.tsx"
+      ],
+      "amis-editor-core": [
+        "./packages/amis-editor-core/src/index.ts"
+      ],
+      "amis-editor": [
+        "./packages/amis-editor/src/index.tsx"
+      ],
       "amis-theme-editor-helper": [
         "./packages/amis-theme-editor-helper/src/index.ts"
+      ],
+      "amis-core/lib/*": [
+        "./packages/amis-core/src/*"
+      ],
+      "amis-formula/lib/*": [
+        "./packages/amis-formula/src/*"
+      ],
+      "amis-ui/lib/*": [
+        "./packages/amis-ui/src/*"
+      ],
+      "amis/lib/*": [
+        "./packages/amis/src/*"
+      ],
+      "amis-editor-core/lib/*": [
+        "./packages/amis-editor-core/src/*"
+      ],
+      "amis-editor/lib/*": [
+        "./packages/amis-editor/src/*"
+      ],
+      "amis-theme-editor-helper/lib/*": [
+        "./packages/amis-theme-editor-helper/src/*"
       ]
     }
   },
   "exclude": [
     "packages/office-viewer/**/*",
-    "node_modules/**/*",
+    "**/node_modules/**/*",
+    "packages/*/lib/**/*",
+    "packages/*/esm/**/*",
+    "packages/*/sdk/**/*",
     "lib/**/*",
     "dist/**/*",
     "esm/**/*"

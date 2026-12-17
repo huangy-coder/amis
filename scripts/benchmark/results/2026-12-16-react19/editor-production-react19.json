@@ -1,0 +1,186 @@
+{
+  "started": "2026-12-16T16:53:44.314Z",
+  "browser": "Chrome/159.0.8154.59",
+  "node": "v20.20.2",
+  "platform": "darwin-arm64",
+  "cpu": "Apple M5 Pro",
+  "mode": "production",
+  "rounds": 3,
+  "longTasks": [
+    {
+      "preview": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      },
+      "edit": {
+        "actions": 10,
+        "count": 2,
+        "blockingMs": 11.8
+      },
+      "drop": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      }
+    },
+    {
+      "preview": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      },
+      "edit": {
+        "actions": 10,
+        "count": 1,
+        "blockingMs": 8.9
+      },
+      "drop": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      }
+    },
+    {
+      "preview": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      },
+      "edit": {
+        "actions": 10,
+        "count": 2,
+        "blockingMs": 10.8
+      },
+      "drop": {
+        "actions": 10,
+        "count": 0,
+        "blockingMs": 0
+      }
+    }
+  ],
+  "samples": [
+    {
+      "previewMs": [
+        33.2,
+        31.2,
+        31.3,
+        31.7,
+        30.3,
+        39.6,
+        35.9,
+        27.9,
+        30.2,
+        25.2
+      ],
+      "editMs": [
+        84.9,
+        84.2,
+        86,
+        85.4,
+        78,
+        83.5,
+        87.8,
+        83.4,
+        77.3,
+        82.4
+      ],
+      "dropMs": [
+        37.2,
+        36.7,
+        52.9,
+        37.5,
+        41.2,
+        36.6,
+        40.8,
+        37.4,
+        37.9,
+        53.2
+      ]
+    },
+    {
+      "previewMs": [
+        32.7,
+        30.8,
+        32.2,
+        31,
+        34.5,
+        32,
+        34.2,
+        28,
+        32.8,
+        33.4
+      ],
+      "editMs": [
+        84.8,
+        84.3,
+        84.7,
+        84.2,
+        83.1,
+        84.6,
+        90,
+        82.4,
+        82.4,
+        74.8
+      ],
+      "dropMs": [
+        43.7,
+        51.4,
+        49.6,
+        51.2,
+        32.1,
+        34.9,
+        50.9,
+        39.5,
+        39.9,
+        51.7
+      ]
+    },
+    {
+      "previewMs": [
+        33,
+        33.2,
+        33.2,
+        32.2,
+        33,
+        22,
+        35.1,
+        38.6,
+        33.5,
+        32.8
+      ],
+      "editMs": [
+        83.9,
+        83.6,
+        82.9,
+        84.3,
+        78.1,
+        84,
+        92,
+        84.3,
+        82.2,
+        79
+      ],
+      "dropMs": [
+        41.1,
+        38.4,
+        38,
+        39.7,
+        38,
+        38.7,
+        52.6,
+        38.6,
+        37.3,
+        39.6
+      ]
+    }
+  ],
+  "summary": {
+    "previewMsP95": 38.6,
+    "previewMs": 32.7,
+    "editMsP95": 90,
+    "editMs": 83.9,
+    "dropMsP95": 52.9,
+    "dropMs": 39.5
+  }
+}
